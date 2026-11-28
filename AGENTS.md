@@ -10,6 +10,13 @@ touching `protocol/`: the protocol's invariants are deployment-
 independent — no talos, fly, nebula or Kubernetes in them, and nothing
 in this repo may import a consumer.
 
+## Hosting
+
+`origin` is Forgejo (`git.gw.mesh.internal/mar/sap`, the source of
+truth); github.com/marnyg/sap is its push mirror (sync on commit) and
+what the Go module proxy and consumers' flakes read. Push to origin
+only. Beads sync to origin's `refs/dolt/data` (`bd dolt push`).
+
 ## Git hooks
 
 `git config core.hooksPath .githooks` once per clone. `pre-push` refuses
