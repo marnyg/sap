@@ -458,10 +458,13 @@ func TestTaskRepoResultIsBranchAndPR(t *testing.T) {
 	if !strings.HasPrefix(prReq["body"], "hi, done\n\n---\nTask "+ack.Session+", settled, ") {
 		t.Fatalf("PR body %q", prReq["body"])
 	}
-	// The clone is gone once the result is on the forge.
-	if _, err := os.Stat(filepath.Join(ws, "scratch")); !os.IsNotExist(err) {
-		t.Fatalf("workspace after the run: %v", err)
-	}
+	// The clone is gone once the result is on the forge. It is removed
+	// as the run returns, just after child_settled went up — so wait for
+	// it rather than racing it (failed on a GitHub runner, 2026-11-28).
+	waitFor(t, "the workspace removed after the run", func() bool {
+		_, err := os.Stat(filepath.Join(ws, "scratch"))
+		return os.IsNotExist(err)
+	})
 }
 
 // TestTaskRepoAgentCommitsStillPushed: the flow-v2 worker commits as
