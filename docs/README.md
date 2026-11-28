@@ -21,14 +21,18 @@ core this repo is built around (decision `talos-config-5w1`). This is a
   original design sketch (v4). Authoritative narrative; being
   gradually absorbed into `desired-state/`.
 
-## Relation to the root scope
+## Relation to talos-config
 
-The repo root (`../../docs/`) documents the **talos deployment** — the
+_(Since 2026-11-28 this is its own repo — talos-config ADR-0052. A path
+written `talos-config:docs/…` is in
+[github.com/marnyg/talos-config](https://github.com/marnyg/talos-config).)_
+
+talos-config's root (`talos-config:docs/`) documents the **talos deployment** — the
 protocol's *first consumer*. Where the two scopes share a term
 (Actor, Sovereign, Delegate, Verb, Grant, Consent grant, Facet,
 Attenuation, Speak-as, Time / low-water mark, Authorize, Projection),
 the **root glossary**
-([`../../docs/desired-state/domain-model.md`](../../docs/desired-state/domain-model.md))
+([`talos-config:docs/desired-state/domain-model.md`](https://github.com/marnyg/talos-config/blob/main/docs/desired-state/domain-model.md))
 is authoritative for the deployment; this scope copies the definition
 verbatim and cites it, and must never contradict it. The direction of
 generality is the difference: the root scope is the N=1 single-sovereign

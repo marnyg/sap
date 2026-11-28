@@ -7,7 +7,7 @@
      This is the PROTOCOL's own model: deployment-independent (no
      talos, fly, nebula, Kubernetes). The talos deployment's model —
      the N=1 single-sovereign instance — lives in
-     ../../../docs/desired-state/domain-model.md and is authoritative
+     talos-config:docs/desired-state/domain-model.md and is authoritative
      for the deployment. Where a term is shared, this file copies the
      root definition verbatim and cites it; it never contradicts it.
      Narrative source: ../sovereign-actor-protocol.md. -->
@@ -224,7 +224,7 @@ classDiagram
 ### Shared vocabulary — verbatim from the root scope
 
 The talos deployment scope
-([`../../../docs/desired-state/domain-model.md`](../../../docs/desired-state/domain-model.md))
+([`talos-config:docs/desired-state/domain-model.md`](https://github.com/marnyg/talos-config/blob/main/docs/desired-state/domain-model.md))
 is **authoritative** for these terms; the definitions below are copied
 verbatim so the two scopes cannot drift. Deployment-specific examples
 in them (a wallet address, `mesh-policy.yaml`, the hub, `apid`,

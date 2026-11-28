@@ -2,7 +2,7 @@
 
 <!-- The protocol's OWN higher-order outcomes, independent of any
      deployment (talos, fly, nebula, Kubernetes). The talos
-     consumer's goals live in ../../../docs/desired-state/goals.md. -->
+     consumer's goals live in talos-config:docs/desired-state/goals.md. -->
 
 The narrative source is
 [`../sovereign-actor-protocol.md`](../sovereign-actor-protocol.md).

@@ -5,7 +5,18 @@
 
 ## Last session
 
-2026-11-28 — **relay admission (`qx5c`, ADR-0012 Accepted)**: a
+2026-11-28 — **this repo exists**: extracted from talos-config with its
+history (talos ADR-0052). Module paths are `github.com/marnyg/sap/*`,
+all four tagged `v0.1.0`; talos-config's hub consumes `protocol`,
+`iroh-transport` and `iroh-go` by tag and this flake for the native
+pieces. The open protocol issues came along as `sap-*` beads (each
+names its talos-config original). Forgejo hosting is pending
+(`sap-tud`); beads ride GitHub's `refs/dolt/data` meanwhile. Same day
+before the move: the relay gate (ADR-0012) built and deployed on the
+protocol network (`actors/net`, fly app `marnyg-sap-net`), the sap
+plane moved onto it, the first child born through the gate.
+
+Before that (in talos-config): 2026-11-28 — **relay admission (`qx5c`, ADR-0012 Accepted)**: a
 relay's gate is a receiver; member / child / newborn are three `relay`
 chains today's verifier folds (`TestRelayAdmissionShapes`,
 `protocol/cert`) — no new verb, caveat or rule. **`protocol/spawn`
