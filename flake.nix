@@ -76,8 +76,10 @@
         } // lib.optionalAttrs pkgs.stdenv.isLinux {
           iroh-transport-static = irohTransport.static;
           actors-static = actors.static;
-          # The relay a consumer's own image ships (the talos hub runs it
-          # as a child): static musl, the same pin as the binding.
+          # For a consumer's fully static (musl) build — the talos hub's
+          # fly image: libiroh_ffi for musl, and the relay it ships as a
+          # child, both from the same pin as the binding.
+          iroh-ffi-static-musl = (import ./iroh-go/nix { pkgs = pkgs.pkgsStatic; inherit lib self; }).iroh-ffi-static;
           iroh-relay-static = actors.irohRelayStatic;
           actors-image = import ./actors/image.nix {
             inherit pkgs lib self;
