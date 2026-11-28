@@ -1,4 +1,4 @@
-module github.com/marnyg/talos-config/protocol
+module github.com/marnyg/sap/protocol
 
 go 1.26.0
 

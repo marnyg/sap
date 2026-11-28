@@ -3,7 +3,7 @@ package envelope
 import (
 	"sync"
 
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // HWM is the receiver's per-(sender, receiver) seq high-water mark: a

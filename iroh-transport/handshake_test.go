@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // ---- fixtures (mirrors protocol/actor/actor_test.go) ----------------------

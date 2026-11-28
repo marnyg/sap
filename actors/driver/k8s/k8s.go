@@ -37,9 +37,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/marnyg/talos-config/actors/driver"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/provisioner"
+	"github.com/marnyg/sap/actors/driver"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/provisioner"
 )
 
 // Config is one API server and namespace.

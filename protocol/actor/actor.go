@@ -82,10 +82,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/clock"
-	"github.com/marnyg/talos-config/protocol/envelope"
-	"github.com/marnyg/talos-config/protocol/postage"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/clock"
+	"github.com/marnyg/sap/protocol/envelope"
+	"github.com/marnyg/sap/protocol/postage"
 )
 
 // DefaultMailbox is the mailbox depth when Actor.Mailbox is 0 (ADR-0001

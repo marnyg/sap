@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // bindLoopback binds a fresh identity on 127.0.0.1 and closes it with

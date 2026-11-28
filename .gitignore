@@ -1,0 +1,6 @@
+result
+result-*
+# Cross-repo development against a consumer: a go.work here or there
+# points both at local checkouts. Never committed.
+go.work
+go.work.sum

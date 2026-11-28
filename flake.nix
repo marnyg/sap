@@ -1,0 +1,112 @@
+# sap — the sovereign-actor protocol and its runnable side.
+#
+#   protocol/        the protocol, C-free (certs, envelopes, the actor runtime)
+#   iroh-go/         the in-house iroh binding (iroh-ffi → uniffi-bindgen-go)
+#   iroh-transport/  the protocol's Transport over iroh
+#   actors/          drivers, the child, the parent, the relay gate, the
+#                    binaries (behind build tag iroh) and the images
+#   actors/net/      the protocol network's fly app (lighthouse + gated relay)
+#
+# Consumers (talos-config's hub is one) take this flake as an input for
+# the native pieces — iroh-ffi-static to link iroh-go against, the
+# iroh-relay binary — and require the Go modules by tag
+# (github.com/marnyg/sap/<module> <module>/vX.Y.Z).
+#
+#   nix build .#protocol-tests       go test ./... under protocol/ (C-free)
+#   nix build .#iroh-go              libiroh_ffi + the generated binding, drift-checked
+#   nix build .#iroh-go-smoke        the binding's direct + relay smoke
+#   nix build .#iroh-transport       its suite against a local relay, -race
+#   nix build .#actors-bin           the binaries; checkPhase = the tagged suite
+#   nix build .#actors-image         ghcr.io/marnyg/sap-actors      (actors/build.sh)
+#   nix build .#sandbox-agent-image  ghcr.io/marnyg/sandbox-agent   (actors/sandbox/build.sh)
+#   nix build .#net-image            registry.fly.io/marnyg-sap-net (actors/net/deploy.sh)
+#   nix run   .#iroh-go-regen        regenerate iroh-go/iroh after a pin bump
+{
+  description = "sap — the sovereign-actor protocol and its runnable side";
+
+  inputs = {
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    # pi-coding-agent for the sandbox agent image: rides its own lock
+    # entry so bumping pi does not drag every Go/Rust build along.
+    nixpkgs-pi.url = "github:nixos/nixpkgs/nixos-unstable";
+    nix2container.url = "github:nlewo/nix2container";
+    nix2container.inputs.nixpkgs.follows = "nixpkgs";
+  };
+
+  outputs = { self, nixpkgs, nixpkgs-pi, nix2container }:
+    let
+      lib = nixpkgs.lib;
+      systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" "x86_64-darwin" ];
+      forAll = f: lib.genAttrs systems (system: f system nixpkgs.legacyPackages.${system});
+    in
+    {
+      packages = forAll (system: pkgs:
+        let
+          irohGo = import ./iroh-go/nix { inherit pkgs lib self; };
+          irohTransport = import ./iroh-transport/nix { inherit pkgs lib self; };
+          actors = import ./actors/nix { inherit pkgs lib self; };
+          n2c = nix2container.packages.${system}.nix2container;
+          protocolTests = pkgs.buildGo126Module {
+            pname = "sap-protocol-tests";
+            version = "0.1.0";
+            src = lib.fileset.toSource {
+              root = ./protocol;
+              fileset = lib.fileset.unions [ ./protocol/go.mod ./protocol/go.sum (lib.fileset.fileFilter (f: f.hasExt "go") ./protocol) ];
+            };
+            vendorHash = "sha256-eF7b31MjzPZf836NCpG55Gz3R3+z4JToYLce31iMt/8=";
+            env.CGO_ENABLED = 1;
+            checkFlags = [ "-count=1" "-race" ];
+            doCheck = true;
+            # A library: the build is the test run.
+            installPhase = "mkdir -p $out && touch $out/ok";
+          };
+        in
+        {
+          protocol-tests = protocolTests;
+          iroh-go = irohGo.iroh-go;
+          iroh-go-smoke = irohGo.smoke;
+          iroh-ffi = irohGo.iroh-ffi;
+          # static-only lib dir to link iroh-go against:
+          #   CGO_LDFLAGS="-L$(nix build .#iroh-ffi-static --print-out-paths)/lib"
+          iroh-ffi-static = irohGo.iroh-ffi-static;
+          iroh-relay = irohGo.iroh-relay;
+          uniffi-bindgen-go = irohGo.uniffi-bindgen-go;
+          iroh-transport = irohTransport.tests;
+          actors-bin = actors.bin;
+        } // lib.optionalAttrs pkgs.stdenv.isLinux {
+          iroh-transport-static = irohTransport.static;
+          actors-static = actors.static;
+          # The relay a consumer's own image ships (the talos hub runs it
+          # as a child): static musl, the same pin as the binding.
+          iroh-relay-static = actors.irohRelayStatic;
+          actors-image = import ./actors/image.nix {
+            inherit pkgs lib self;
+            nix2container = n2c;
+            actors = actors.static;
+          };
+          net-image = import ./actors/net/image.nix {
+            inherit pkgs lib self;
+            nix2container = n2c;
+            actors = actors.static;
+            irohRelay = actors.irohRelayStatic;
+          };
+          sandbox-agent-image = import ./actors/sandbox/image.nix {
+            inherit pkgs lib self;
+            nix2container = n2c;
+            pi = nixpkgs-pi.legacyPackages.${system}.pi-coding-agent;
+            actors = actors.static;
+          };
+        });
+
+      apps = forAll (system: pkgs:
+        let irohGo = import ./iroh-go/nix { inherit pkgs lib self; }; in {
+          iroh-go-regen = {
+            type = "app";
+            program = "${irohGo.regen}/bin/iroh-go-regen";
+            meta.description = "Regenerate the iroh-go/iroh Go binding from iroh-ffi via uniffi-bindgen-go";
+          };
+        });
+
+      formatter = forAll (system: pkgs: pkgs.nixpkgs-fmt);
+    };
+}

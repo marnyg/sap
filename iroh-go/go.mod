@@ -1,3 +1,3 @@
-module github.com/marnyg/talos-config/iroh-go
+module github.com/marnyg/sap/iroh-go
 
 go 1.26.0

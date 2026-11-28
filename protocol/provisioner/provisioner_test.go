@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/internal/actortest"
-	"github.com/marnyg/talos-config/protocol/provisioner"
-	"github.com/marnyg/talos-config/protocol/spawn"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/internal/actortest"
+	"github.com/marnyg/sap/protocol/provisioner"
+	"github.com/marnyg/sap/protocol/spawn"
 )
 
 const t0 int64 = 1_700_000_000

@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // testGate is the smallest gate that can sit in front of a stock

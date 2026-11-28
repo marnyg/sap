@@ -107,9 +107,9 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/postage"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/postage"
 )
 
 // Facets. #birth is the parent's; #spawn/#extend/#kill are the

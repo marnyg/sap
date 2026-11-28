@@ -37,10 +37,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/clock"
-	"github.com/marnyg/talos-config/protocol/postage"
-	"github.com/marnyg/talos-config/protocol/spawn"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/clock"
+	"github.com/marnyg/sap/protocol/postage"
+	"github.com/marnyg/sap/protocol/spawn"
 )
 
 // Facet is the facet a `relay` cert names: the protocol's "#relay"

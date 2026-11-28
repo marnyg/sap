@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/postage"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/postage"
 )
 
 // Prepare builds id's presentation of chain to relay, solving the

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // Transport is what the actor runtime needs from the wire: open a

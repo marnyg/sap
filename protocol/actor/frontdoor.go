@@ -3,7 +3,7 @@ package actor
 import (
 	"errors"
 
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // FacetFrontdoor is the well-known public-reachability facet (sketch §

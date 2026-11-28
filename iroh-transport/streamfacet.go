@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/marnyg/talos-config/iroh-go/iroh"
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/iroh-go/iroh"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // Stream facets (talos-config-359.8.3.1; domain model "Facet"): the

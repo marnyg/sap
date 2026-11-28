@@ -57,13 +57,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/marnyg/talos-config/actors/cmd/internal/boot"
-	"github.com/marnyg/talos-config/actors/driver/docker"
-	"github.com/marnyg/talos-config/actors/driver/k8s"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/lighthouse"
-	"github.com/marnyg/talos-config/protocol/provisioner"
-	"github.com/marnyg/talos-config/protocol/spawn"
+	"github.com/marnyg/sap/actors/cmd/internal/boot"
+	"github.com/marnyg/sap/actors/driver/docker"
+	"github.com/marnyg/sap/actors/driver/k8s"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/lighthouse"
+	"github.com/marnyg/sap/protocol/provisioner"
+	"github.com/marnyg/sap/protocol/spawn"
 )
 
 const locationFile = "location.json" // derived, beside the key in -state

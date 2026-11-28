@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/talos-config/actors/pirpc"
+	"github.com/marnyg/sap/actors/pirpc"
 )
 
 // The fake pi is this test binary re-executed with PIRPC_FAKE_PI=1.

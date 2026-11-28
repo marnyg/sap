@@ -17,14 +17,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/talos-config/actors/child"
-	"github.com/marnyg/talos-config/actors/keyfile"
-	irohtransport "github.com/marnyg/talos-config/iroh-transport"
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/postage"
-	"github.com/marnyg/talos-config/protocol/provisioner"
-	"github.com/marnyg/talos-config/protocol/spawn"
+	"github.com/marnyg/sap/actors/child"
+	"github.com/marnyg/sap/actors/keyfile"
+	irohtransport "github.com/marnyg/sap/iroh-transport"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/postage"
+	"github.com/marnyg/sap/protocol/provisioner"
+	"github.com/marnyg/sap/protocol/spawn"
 )
 
 // party is one key seen both ways: the cert signer and the iroh

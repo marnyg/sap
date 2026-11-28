@@ -41,9 +41,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/marnyg/talos-config/actors/driver"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/provisioner"
+	"github.com/marnyg/sap/actors/driver"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/provisioner"
 )
 
 // APIVersion is the Engine API version every path is pinned to

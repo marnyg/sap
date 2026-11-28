@@ -7,8 +7,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/postage"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/postage"
 )
 
 // TestRelayAdmissionShapes: spike talos-config-qx5c. Relay admission

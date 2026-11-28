@@ -29,7 +29,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // Listener is a net.Listener fed by admitted streams.

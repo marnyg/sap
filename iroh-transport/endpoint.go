@@ -9,9 +9,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/marnyg/talos-config/iroh-go/iroh"
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/iroh-go/iroh"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 const (

@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/talos-config/actors/parent"
+	"github.com/marnyg/sap/actors/parent"
 )
 
 // issuer is a fake siwe-oidc: discovery, an /authorize that redirects

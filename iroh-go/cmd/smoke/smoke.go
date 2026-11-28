@@ -23,7 +23,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/marnyg/talos-config/iroh-go/iroh"
+	"github.com/marnyg/sap/iroh-go/iroh"
 )
 
 const (

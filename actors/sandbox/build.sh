@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Build the sandbox agent image (k8s/apps/sandbox/image.nix, x86_64-linux)
+# Build the sandbox agent image (actors/sandbox/image.nix, x86_64-linux)
 # and push it to ghcr.io/marnyg/sandbox-agent:<rev> — scripts/ghcr-push.sh
 # does the work.
 #
-#   HUB_BUILDER=mar@nixos k8s/apps/sandbox/build.sh   # build + push on the box
-#   k8s/apps/sandbox/build.sh                          # on a linux host
+#   HUB_BUILDER=mar@nixos actors/sandbox/build.sh   # build + push on the box
+#   actors/sandbox/build.sh                          # on a linux host
 #
-# The digest is pinned by hand in THREE places, and the k8s driver keys
+# Where it runs is a consumer's business: today talos-config's cluster
+# (its k8s/apps/sandbox, sap-provisioner, sap-parent), where the digest
+# is pinned by hand in THREE places, and the k8s driver keys
 # the outfit on the exact image string — so the sap-provisioner -outfit
 # key and the sap-parent -image must be byte-identical, or the child
 # boots keyless. After the push this prints the three lines to paste,
@@ -23,7 +25,7 @@ digest=$(sed -n "s|^image: ghcr.io/$repo@||p" <<<"$out" | tail -n1)
 
 cat <<EOF
 
-pin these three lines (all three, same digest):
+pin these three lines in talos-config (all three, same digest):
   k8s/apps/sandbox/agent.yaml                 image: ghcr.io/$repo@$digest
   k8s/apps/sap-provisioner/deployment.yaml    - -outfit=ghcr.io/$repo@$digest=openrouter,forgejo-agent
   k8s/apps/sap-parent/deployment.yaml         - -image=ghcr.io/$repo@$digest

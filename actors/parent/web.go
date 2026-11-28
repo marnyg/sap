@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/marnyg/talos-config/actors/child"
+	"github.com/marnyg/sap/actors/child"
 )
 
 //go:embed ui

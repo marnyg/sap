@@ -47,8 +47,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // Facets a lighthouse serves. #publish binds verb publish; #lookup is

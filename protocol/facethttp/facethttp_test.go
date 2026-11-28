@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // TestServerRoundTrip drives one request from an http.Transport over

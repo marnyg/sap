@@ -18,10 +18,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/marnyg/talos-config/actors/pirpc"
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/facethttp"
+	"github.com/marnyg/sap/actors/pirpc"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/facethttp"
 )
 
 // The agent facets (ADR-0037, talos-config-e6pu.2): a child whose

@@ -54,7 +54,7 @@ import (
 
 	"github.com/gowebpki/jcs"
 
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // Address names the receiving actor and the facet class the invocation

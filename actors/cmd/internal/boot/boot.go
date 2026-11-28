@@ -12,11 +12,11 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/marnyg/talos-config/actors/keyfile"
-	"github.com/marnyg/talos-config/actors/relaygate"
-	irohtransport "github.com/marnyg/talos-config/iroh-transport"
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/actors/keyfile"
+	"github.com/marnyg/sap/actors/relaygate"
+	irohtransport "github.com/marnyg/sap/iroh-transport"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // DefaultRelay is the home relay every actor binary defaults to: the

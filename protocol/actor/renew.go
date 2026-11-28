@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/envelope"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/envelope"
 )
 
 // FacetRenew is the renewal facet every actor exposes. It is an

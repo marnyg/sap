@@ -66,9 +66,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/spawn"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/spawn"
 )
 
 // Handle is the driver's own reference to a running container (a Job

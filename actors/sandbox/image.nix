@@ -61,7 +61,7 @@
 # tools on a nixpkgs bump.
 # x86_64-linux only; from a laptop:
 #
-#   k8s/apps/sandbox/build.sh   # HUB_BUILDER=mar@nixos: build, push ghcr.io/marnyg/sandbox-agent:<rev>
+#   actors/sandbox/build.sh     # HUB_BUILDER=mar@nixos: build, push ghcr.io/marnyg/sandbox-agent:<rev>
 { pkgs, lib, self, nix2container, pi, actors }:
 let
   entrypoint = pkgs.writeShellApplication {

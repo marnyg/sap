@@ -15,11 +15,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/marnyg/talos-config/actors/child"
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/facethttp"
-	"github.com/marnyg/talos-config/protocol/spawn"
+	"github.com/marnyg/sap/actors/child"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/facethttp"
+	"github.com/marnyg/sap/protocol/spawn"
 )
 
 // Options configures a Parent. Actor and Spawner are the caller's

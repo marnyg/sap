@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/envelope"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/envelope"
 )
 
 // A #task that lands before Run has handed the agent its chain waits

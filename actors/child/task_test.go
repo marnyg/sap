@@ -21,11 +21,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/talos-config/actors/child"
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/facethttp"
-	"github.com/marnyg/talos-config/protocol/spawn"
+	"github.com/marnyg/sap/actors/child"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/facethttp"
+	"github.com/marnyg/sap/protocol/spawn"
 )
 
 // The fake pi is this test binary re-executed with CHILD_FAKE_PI=1 —

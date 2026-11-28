@@ -8,8 +8,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/marnyg/talos-config/iroh-go/iroh"
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/iroh-go/iroh"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 func TestActorIDEndpointIdRoundTrip(t *testing.T) {

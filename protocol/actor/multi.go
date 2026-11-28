@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // Multi is one actor identity bound on several transports at once: an

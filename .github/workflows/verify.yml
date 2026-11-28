@@ -1,0 +1,80 @@
+# Gates the Go code and the protocol's Quint models on every change.
+#
+#   go            go vet + go test -race, untagged, for protocol/ and
+#                 actors/ (C-free; the iroh-tagged suites are the nix
+#                 builds — iroh-transport.yml, and actors-bin below).
+#   quint         verification/quint/check.sh run — on every push/PR.
+#   quint-verify  check.sh verify (Apalache) — nightly + manual.
+#   vendor-hash   rebuilds each module's fixed-output vendor derivation
+#                 so a stale vendorHash fails here, not on the next build.
+#   actors        nix build .#actors-bin — compiles cmd/ and runs the
+#                 tagged suite (relaygate against the real relay).
+name: verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [protocol, actors]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ matrix.module }}/go.mod
+      - name: go vet
+        working-directory: ${{ matrix.module }}
+        run: go vet ./...
+      - name: go test
+        working-directory: ${{ matrix.module }}
+        run: go test ./... -race
+  quint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: DeterminateSystems/nix-installer-action@v22
+      # quint from the flake's own nixpkgs (`--inputs-from .`): pinned by
+      # flake.lock. A newer quint's Rust evaluator overflows on authorize.
+      - name: check.sh run
+        run: nix shell --inputs-from . nixpkgs#quint -c verification/quint/check.sh run
+  quint-verify:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: DeterminateSystems/nix-installer-action@v22
+      - name: check.sh verify
+        run: nix shell --inputs-from . nixpkgs#quint -c verification/quint/check.sh verify
+  vendor-hash:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        attr: [protocol-tests, iroh-transport, actors-bin]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: DeterminateSystems/nix-installer-action@v22
+      - name: ${{ matrix.attr }} goModules FOD realise
+        run: nix build .#${{ matrix.attr }}.goModules --no-link
+      - name: ${{ matrix.attr }} goModules FOD rebuild + compare
+        run: nix build .#${{ matrix.attr }}.goModules --rebuild --no-link
+  actors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: DeterminateSystems/nix-installer-action@v22
+      - uses: DeterminateSystems/magic-nix-cache-action@v14
+        with:
+          use-flakehub: false
+      - name: nix build .#actors-bin (checkPhase = the tagged suite)
+        run: nix build .#actors-bin -L

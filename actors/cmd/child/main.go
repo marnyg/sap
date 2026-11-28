@@ -58,13 +58,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/marnyg/talos-config/actors/child"
-	"github.com/marnyg/talos-config/actors/cmd/internal/boot"
-	"github.com/marnyg/talos-config/actors/driver"
-	"github.com/marnyg/talos-config/actors/relaygate"
-	irohtransport "github.com/marnyg/talos-config/iroh-transport"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/spawn"
+	"github.com/marnyg/sap/actors/child"
+	"github.com/marnyg/sap/actors/cmd/internal/boot"
+	"github.com/marnyg/sap/actors/driver"
+	"github.com/marnyg/sap/actors/relaygate"
+	irohtransport "github.com/marnyg/sap/iroh-transport"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/spawn"
 )
 
 func main() {

@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/lighthouse"
-	"github.com/marnyg/talos-config/protocol/postage"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/lighthouse"
+	"github.com/marnyg/sap/protocol/postage"
 )
 
 const t0 int64 = 1_700_000_000

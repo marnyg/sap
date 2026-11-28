@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/actor"
+	"github.com/marnyg/sap/protocol/actor"
 )
 
 const testALPN = "talos-mesh/apid/v1"

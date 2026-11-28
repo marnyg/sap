@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/marnyg/talos-config/iroh-go/iroh"
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/iroh-go/iroh"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // edScheme is the cert.ActorID scheme this transport can carry.

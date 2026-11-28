@@ -1,6 +1,6 @@
 package irohtransport
 
-import "github.com/marnyg/talos-config/iroh-go/iroh"
+import "github.com/marnyg/sap/iroh-go/iroh"
 
 // SetLogLevel sets iroh's process-wide log level by name — trace,
 // debug, info or warn — as the binaries read it from their log env var

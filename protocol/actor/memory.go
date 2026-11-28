@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // MemTag is the endpoint tag prefix of the in-memory transport:

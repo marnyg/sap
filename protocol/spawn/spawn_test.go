@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/internal/actortest"
-	"github.com/marnyg/talos-config/protocol/postage"
-	"github.com/marnyg/talos-config/protocol/provisioner"
-	"github.com/marnyg/talos-config/protocol/spawn"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/internal/actortest"
+	"github.com/marnyg/sap/protocol/postage"
+	"github.com/marnyg/sap/protocol/provisioner"
+	"github.com/marnyg/sap/protocol/spawn"
 )
 
 // image is a digest-form image name (the only shape a provisioner takes).

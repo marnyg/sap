@@ -34,7 +34,7 @@ build asserts it).
 
 ## Layout
 
-- `iroh/` — the Go package (`import "github.com/marnyg/talos-config/iroh-go/iroh"`).
+- `iroh/` — the Go package (`import "github.com/marnyg/sap/iroh-go/iroh"`).
   `iroh_ffi.go` and `iroh.h` are **generated**; `link.go` is hand-written
   (cgo link flags).
 - `cmd/smoke/` — the acceptance test (`smoke.go` is also run by `go test`).

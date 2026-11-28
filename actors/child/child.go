@@ -48,9 +48,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/spawn"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/spawn"
 )
 
 // FacetPing is the one app facet a v0 child serves: the payload comes

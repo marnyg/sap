@@ -22,7 +22,7 @@ package clock
 import (
 	"sync"
 
-	"github.com/marnyg/talos-config/protocol/cert"
+	"github.com/marnyg/sap/protocol/cert"
 )
 
 // Mark is the monotone low-water mark. Its zero value is a usable,

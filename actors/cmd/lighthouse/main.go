@@ -72,12 +72,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/marnyg/talos-config/actors/cmd/internal/boot"
-	"github.com/marnyg/talos-config/actors/relaygate"
-	irohtransport "github.com/marnyg/talos-config/iroh-transport"
-	"github.com/marnyg/talos-config/protocol/actor"
-	"github.com/marnyg/talos-config/protocol/cert"
-	"github.com/marnyg/talos-config/protocol/lighthouse"
+	"github.com/marnyg/sap/actors/cmd/internal/boot"
+	"github.com/marnyg/sap/actors/relaygate"
+	irohtransport "github.com/marnyg/sap/iroh-transport"
+	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
+	"github.com/marnyg/sap/protocol/lighthouse"
 )
 
 func main() {

@@ -1,10 +1,10 @@
-module github.com/marnyg/talos-config/iroh-transport
+module github.com/marnyg/sap/iroh-transport
 
 go 1.26.0
 
 require (
-	github.com/marnyg/talos-config/iroh-go v0.0.0
-	github.com/marnyg/talos-config/protocol v0.0.0
+	github.com/marnyg/sap/iroh-go v0.1.0
+	github.com/marnyg/sap/protocol v0.1.0
 )
 
 require (
@@ -14,6 +14,6 @@ require (
 	golang.org/x/sys v0.47.0 // indirect
 )
 
-replace github.com/marnyg/talos-config/iroh-go => ../iroh-go
+replace github.com/marnyg/sap/iroh-go => ../iroh-go
 
-replace github.com/marnyg/talos-config/protocol => ../protocol
+replace github.com/marnyg/sap/protocol => ../protocol

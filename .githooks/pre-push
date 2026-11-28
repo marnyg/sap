@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Refuse a push whose range moves a Go module's vendored inputs while
+# its nix vendorHash is stale. A cached fixed-output derivation hides
+# this locally (the hash matches the OLD content); CI's vendor-hash job
+# only goes red after the push. Realise, then --rebuild to compare.
+# SKIP_VENDOR_HASH=1 git push bypasses it.
+#
+#   git config core.hooksPath .githooks   # once per clone
+set -euo pipefail
+repo=$(git rev-parse --show-toplevel)
+refs=$(cat)
+[ "${SKIP_VENDOR_HASH:-0}" = "1" ] && exit 0
+
+attrs_for() {
+  case "$1" in
+    protocol/*)                 echo "protocol-tests iroh-transport actors-bin" ;;
+    iroh-transport/*|iroh-go/*) echo "iroh-transport actors-bin" ;;
+    actors/*)                   echo "actors-bin" ;;
+  esac
+}
+
+attrs=""
+pushed=""
+while read -r local_ref local_sha _remote_ref remote_sha; do
+  [ -z "$local_sha" ] && continue
+  [ "$local_sha" = "0000000000000000000000000000000000000000" ] && continue
+  if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
+    range="$local_sha --not --remotes"
+  else
+    range="$remote_sha..$local_sha"
+  fi
+  # shellcheck disable=SC2086
+  files=$(git -C "$repo" diff --name-only $range -- \
+    'protocol/*.go' 'protocol/**/*.go' 'iroh-transport/*.go' 'iroh-transport/**/*.go' 'iroh-go/iroh' \
+    '*/go.mod' '*/go.sum' '*/nix/default.nix' flake.nix 2>/dev/null || true)
+  [ -z "$files" ] && continue
+  pushed="$pushed$local_ref $local_sha
+"
+  for f in $files; do attrs="$attrs $(attrs_for "$f")"; done
+  [ -n "$(printf '%s\n' $files | grep -x flake.nix || true)" ] && attrs="$attrs protocol-tests"
+done <<EOF2
+$refs
+EOF2
+
+[ -z "$pushed" ] && exit 0
+# shellcheck disable=SC2086
+attrs=$(printf '%s\n' $attrs | sort -u | tr '\n' ' ')
+[ -z "${attrs// /}" ] && exit 0
+log=$(mktemp "${TMPDIR:-/tmp}/pre-push-vendor.XXXXXX")
+trap 'rm -f "$log"' EXIT
+printf '%s' "$pushed" | sort -u | while read -r local_ref local_sha; do
+  [ -z "$local_sha" ] && continue
+  flake="git+file://$repo?ref=$local_ref&rev=$local_sha"
+  for attr in $attrs; do
+    echo "pre-push: checking .#$attr.goModules vendorHash at ${local_sha:0:7}…" >&2
+    for flags in "" "--rebuild"; do
+      # shellcheck disable=SC2086
+      if ! nix build "$flake#$attr.goModules" --no-link $flags >"$log" 2>&1; then
+        grep -E "specified:|got:|error:" "$log" >&2 || cat "$log" >&2
+        echo "pre-push: .#$attr vendorHash is stale — paste the 'got:' hash, commit, push again (SKIP_VENDOR_HASH=1 to override)" >&2
+        exit 1
+      fi
+    done
+  done
+done
+echo "pre-push: vendorHashes OK" >&2
