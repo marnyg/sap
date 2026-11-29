@@ -5,33 +5,42 @@
 
 ## Last session
 
-2026-11-29 (evening) — ADR-0013 step 5: the agent split is deployed.
+2026-11-29 (night) — the protocol's written definition, drafted
+(`sap-m80` spike → `sap-a5f`, `sap-yyw`, `sap-2z4`, `sap-5d3`,
+`sap-6g2`; invariant 14).
 
-- sap `3084e60`, tagged `agent/v0.1.1`: `agent-child` is child-only
-  (no tmux / batch mode, derivations `agent-child-*`, the
-  `sandbox-agent-image` alias dropped); Transition + Attempt moved into
-  `agent/docs` (`sap-paa`).
-- Images pushed at `3084e60`: `agent-child@sha256:bf09f217…`,
-  `agent-parent@sha256:cbe41372…`, `sap-actors@sha256:24004a8b…` (the
-  two agent packages were private on first push — made public by hand).
-- talos-config `00f56e3` + `d5556e5` (`talos-config-oke7`): consumes
-  v0.1.1 / agent v0.1.1; the parent runs `agent-parent`; talos's own
-  `agent-run` image layers the batch/tmux modes on `agent-child`.
-  Confirmation met: session `0843f6e8` settled with PR #13 on
-  `agents/scratch` from the `agent-child` digest.
+- `docs/spec/00–05` (`024838d`, `da96457`, + the mark fix): conventions,
+  identity/certs, verification (+ membership-profile annex,
+  informative), envelope/reply/status/postage, mandated facets,
+  transport (iroh, stream facets, relay admission). The spec is
+  **stricter than the reference**; every gap is a row D1–D11 in
+  `docs/spec/README.md`, tracked as `sap-9us` (D1–D10) and
+  `sap-l6h`/`sap-4vr` (D11).
+- `protocol/conformance` (test-only package) generates and checks
+  `protocol/testdata/vectors/{certs,chains,rotations,envelopes}.json`
+  from fixed keys/times; `certs.json` cross-checked by an independent
+  Python implementation. `flake.nix`'s protocol-tests fileset now
+  includes `protocol/testdata`.
+- Decisions: relay gate presentation is protocol (`sap-d8y`);
+  `facethttp` is application (`sap-408`); spec 02 § Time follows
+  invariant 9's letter, the reference's narrower rooting is a
+  deviation (`sap-nr7`).
 
 ## Loose threads
 
-- Earlier the same day: ADR-0013 steps 1–4 (swarm), release at
-  `65deed4` (v0.1.1 / `agent/v0.1.0`), broken windows `3a1bbb5`,
-  decision `sap-8mk`.
-- Filed debt: `sap-c48` (cmd/spawn loop copied), `sap-6vd`
-  (TestTaskRunsThroughFlow flake), `sap-uuc` (pin-less test dialer).
-- A new ghcr package is private by default and the API cannot flip it
-  — any new image name needs the UI step before a consumer deploys it.
-- Wire spec + vectors (`sap-m80`); invariant 14 stated, not met.
+- 04 and 05 have no vectors of their own (they lean on 01–03 and the
+  reference's tests). Facet-payload vectors would be the next increment.
+- The membership profile (`cert.Authorize`/`Bundle`) stays in
+  `protocol/` for now — `sap-6h5`. `facethttp` moves out — `sap-dnj`.
+- `sap-i14` (the parent as issue processor, agent scope) was next in
+  the queue and not started.
 
 ## Suggested next steps
 
-- `sap-i14` (the parent as issue processor) — `agent/docs` scope.
-- `sap-m80` for the protocol scope.
+- `sap-9us`: tighten the reference decoders to the spec (D1–D10) —
+  each fix adds a `reject` vector and drops a README row; it moves
+  every downstream vendorHash, so batch it.
+- `sap-l6h` + `sap-4vr` together: model first (`clock.qnt` /
+  `authorize.qnt`), then `rootCerts`; `markDeviations` in
+  `chains_test.go` goes empty.
+- `sap-i14` in `agent/docs`.

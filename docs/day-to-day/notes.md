@@ -3,6 +3,13 @@
 <!-- "Weather, not climate" for the protocol scope. Each entry
      `YYYY-MM-DD — <note>`. Deployment weather lives in the root notes. -->
 
+- 2026-11-29 — **The conformance vectors are golden files**: a change
+  under `protocol/` that moves a wire byte fails `protocol/conformance`
+  with "… is stale". That is the point — update `docs/spec/` first,
+  then `go test ./conformance -update`. A new file is invisible to the
+  flake until `git add` (untracked files are not in the source).
+- 2026-11-29 — **`nix build .#protocol-tests` takes ~4–5 min**, ~210 s of
+  it the `cert` property suite under `-race`; run it in the background.
 - 2026-11-29 — **`TestTaskRunsThroughFlow` (agent/parent) flakes ~1–2%**
   ("timeout waiting for session live"), on the pre-swarm tree too
   (1/70 baseline vs 2/75 after). Re-run before suspecting a change.

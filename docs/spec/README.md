@@ -58,5 +58,6 @@ peer never relies on a listed leniency.
 | D8 | a status with an unknown key rejects (03 §Status, 00 §JSON) | `actor.DecodeStatus` ignores unknown keys |
 | D9 | `pow:<bits>` has no sign or leading zeros (03 §pow) | `pow:+8` and `pow:08` parse as 8 |
 | D10 | facet payloads decode strictly (04 §Common rules, 00 §JSON) | every mandated facet's payload and body decode with plain `json.Unmarshal`: unknown keys ignored |
+| D11 | the mark folds every certificate rooted at the receiver, under any verb (02 §Time) | caller links under a `publish`/`relay` consent and the audience-side speak-as are not folded (`sap-l6h`, `sap-4vr`; vectors `relay-chain`, `aud-speak-as-after-leaf`) |
 
 Each fixed deviation gains a `reject` vector.

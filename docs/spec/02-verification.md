@@ -162,34 +162,35 @@ unauthenticated input; the low-water mark bounds how far a rolled-back
 clock can resurrect expired certificates.
 
 - `R.lw` starts at 0 (or a persisted value) and only grows.
-- After a check — accepted or not — `R` MAY fold into `R.lw` the `iat`
-  of each certificate **rooted** at it, and MUST NOT fold any other.
-  The check itself is judged with the `now` from before the fold.
+- After a check — accepted or not — `R` MUST fold into `R.lw` the
+  `iat` of every certificate **rooted** at it, and MUST NOT fold any
+  other: `R.lw := max(R.lw, iat)`. The check itself is judged with the
+  `now` from before the fold (update first, then judge holds *across*
+  checks, not within one).
 - `iat` never enters authority, attenuation or liveness: a future
   `iat` is legal.
-- The mark is a safe-to-lose cache: losing it degrades to the local
-  clock, never to a stronger grant.
+- The mark is a safe-to-lose cache: losing it (a restart) degrades to
+  the local clock, never to a stronger grant.
 
-A certificate is **rooted** at `R` by signature-only provenance —
-whether anything is expired at `now` is irrelevant, and so are a
-speak-as's `verbs` and `groups`:
+A certificate is **rooted** at `R` iff its signature verifies and it
+sits on a chain rooted at `R` — **signature-only provenance**, under
+any verb. Whether anything is expired at `now` is irrelevant, and so
+are delegation scopes (`verbs`, `groups`, `facet`, `target`). The
+rooted set is the least set such that:
 
-1. Every certificate in `R.consents` signed by `R.id` whose signature
-   verifies is rooted.
-2. The **rooted principals** are the audiences of the `invoke`
-   consents in `R.consents` that `R.id` signed with `delegable: true`.
-3. A presented speak-as whose `iss` is a rooted principal and whose
-   signature verifies is rooted; its `aud` is a **rooted hot key**.
-4. The links of `chain`, in order: a link whose signature verifies and
-   whose `iss` is a rooted principal or rooted hot key is rooted (a
-   `rotate-root` never is); if it is `delegable` and its `aud` is an
-   actor id, that `aud` becomes a rooted principal for the links after
-   it (and step 3 is reapplied).
+1. every certificate in `R.consents` that `R.id` signed is rooted;
+2. a presented certificate — a link of `chain` or a member of
+   `speakAs`, never a `rotate-root` — whose signature verifies is
+   rooted if its `iss` is the audience of a rooted certificate that is
+   `delegable`, or of a rooted speak-as;
+3. a presented speak-as whose signature verifies is also rooted if its
+   `iss` is the audience of *any* rooted certificate (the audience-side
+   speak-as of rule 3 binds through it).
 
-A stranger's self-signed certificate is never rooted, so no connecting
-peer can push `R.lw` forward. (Open, additive: rooting under `publish`
-and `relay` consents, `sap-l6h`; under the audience-side speak-as,
-`sap-4vr`.)
+The order certificates are presented in does not matter. A stranger's
+self-signed certificate is never rooted, so no connecting peer can
+push `R.lw` forward; a party `R` has named, directly or down a chain,
+can — that is the price of judging with evidence it signed.
 
 ## Pins and rotation
 
@@ -282,9 +283,9 @@ pins}, verb, facet, signer, now, chain, speak_as, expect}`. Pins are
 `{address, policy0, rotations: [{epoch, prev, certs}]}`, held in order.
 `expect.ok` is the verdict; for an accepted chain `expect.eff` gives
 the effective `{aud, target, facet, postage, delegable, exp}` (compare
-the arrays as sets); `expect.mark_bound` is the most a verifier's mark
-may reach after the check from 0, folding only rooted `iat`s (the
-reference reaches it exactly); `expect.error` is informative.
+the arrays as sets); `expect.mark` is the verifier's mark after the
+check, from 0 — the greatest `iat` over the rooted certificates;
+`expect.error` is informative.
 
 [`protocol/testdata/vectors/rotations.json`](../../protocol/testdata/vectors/rotations.json)
 — one `pin` and `steps[]` shown to it in order, each `{rotation,
