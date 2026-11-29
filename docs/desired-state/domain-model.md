@@ -291,7 +291,8 @@ protocol scope must never contradict these entries.
   facet. Pinned 2026-09-03, spike `359.2`; stream vs actor facet ruled
   2026-09-12, `0bc.2` grill-design.)_ A stream facet is not only the
   compatibility mode: two actors use one natively when the payload is
-  a long stream, not a message — the agent child's `agent-events`
+  a long stream, not a message — an application's event upload, e.g.
+  the agent's — [`agent/docs`](../../agent/docs/desired-state/domain-model.md)
   (below, **Chain-on-connect**; built 2026-10-12, root ADR-0037).
 - **Chain-on-connect** _(decision `w74i`, built 2026-10-12, `e6pu.2`)_
   — how a stream facet between two actors is admitted: the caller's
@@ -825,27 +826,6 @@ whose deployment-free form differs from the talos wording. Source:
   one fixed ALPN class and is named by `to.facet` in the envelope,
   checked per Invocation. The chain verifier takes `facet` and is
   derivation-blind.
-- **Uploader** _(built 2026-10-12, `e6pu.2`, root ADR-0037; resumable
-  since 2026-10-18, root `ivof.6`)_ — the
-  agent child's use of chain-on-connect: per `#task`, one admitted
-  `agent-events` connection to the parent carrying one long chunked
-  `POST /events/<task-id>?from=N` (every pi record in order, ndjson)
-  and, at settle, `PUT /session/<task-id>` (pi's own session JSONL).
-  The upload is **resumable**: every line is kept for the run, a POST
-  that dies is re-dialled and resumed from the parent's `GET
-  /events/<task-id>` → `{count}` with backoff for the run's life plus
-  a grace, and the PUT retries on its own — the parent's store is the
-  record, and a parent restart must not strand a run's tail. The
-  `#task` reply is an **ack** `{started, session}` — handlers run
-  inline in the receiver's mailbox loop, so a reply cannot wait on the
-  run — and the outcome is the stream's last line, `child_settled
-  {status, events, session}`. The child dials the agent-events facet
-  *before* that ack (bounded, `sap-7vu`, 2026-11-29): a parent it
-  cannot stream to hears a refused `#task` with the reason, never a
-  started session no line would reach. `#steer` and `#abort` are ordinary actor
-  facets on the child, consented to the parent at Born beside `#ping`.
-  Deadline, lapse or `#abort` ⇒ read the session, close pi's stdin,
-  drain, last line, PUT; `child.Run` waits (bounded) before exiting.
 - **Transport** — the protocol's only contract with the wire
   (`actor.Transport`): bind an **Endpoint** for an identity; `Dial(ctx,
   id, hints)` where `hints` are the transport-tagged strings of a
