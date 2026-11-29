@@ -12,21 +12,13 @@
 // Transport-free: cmd/child binds iroh and hands the actor in. Tests
 // run it over actor.MemoryNetwork against a real spawn.Spawner.
 //
-// # The agent (task.go)
+// # Add-ons
 //
-// Run knows nothing about the agent; it is an add-on the caller wires
-// through the one seam, Options.OnGrants (ADR-0013). An Agent
-// (ADR-0037, talos-config-e6pu.2) serves #task, #steer and #abort to
-// the parent, runs `pi --mode rpc` through actors/pirpc, and ships
-// every record pi writes up the parent's agent-events stream facet as
-// one long HTTP POST, chain-on-connect with the chain the Kit's Outfit
-// granted at (parent, agent-events). The run's outcome is the stream's
-// last line; the session JSONL follows as a PUT. The deadline — ctx
-// end, lapse, #abort — closes pi's stdin and ends the upload cleanly.
-// The caller wires it before Run — builds it, installs its handlers,
-// adds its Facets to Options.Serves, sets Options.OnGrants to its
-// OnGrants — and shuts it down once Run returns, which waits (bounded)
-// for a live run's upload. Agent's doc has the pattern.
+// Run knows nothing of any application; an add-on (the agent module's
+// child, ADR-0013, is one) is wired by the caller through the one
+// seam, Options.OnGrants: it installs its own handlers, adds its
+// facets to Options.Serves, hears the grants on every beat, and shuts
+// down once Run returns.
 //
 // # What the beat renews
 //
@@ -102,7 +94,8 @@ type Options struct {
 	// but never edited in place (a renewal replaces a chain, so a held
 	// slice stays as it was). parentHints are the parent's cached
 	// reach-me-at endpoints, the intro's otherwise. It must not block
-	// for long: the beat waits for it. An Agent's OnGrants is one.
+	// for long: the beat waits for it. The agent module's Agent.OnGrants
+	// is one.
 	OnGrants func(grants map[actor.GrantKey][]cert.Cert, parentHints []string)
 	// Present shows the gate of the network's relay a chain that admits
 	// this actor (protocol ADR-0012; relaygate.Presenter is one).

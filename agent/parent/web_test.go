@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/sap/actors/parent"
+	"github.com/marnyg/sap/agent/parent"
 )
 
 // issuer is a fake siwe-oidc: discovery, an /authorize that redirects

@@ -45,10 +45,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/marnyg/sap/actors/child"
 	"github.com/marnyg/sap/actors/boot"
 	"github.com/marnyg/sap/actors/keyfile"
-	"github.com/marnyg/sap/actors/parent"
+	"github.com/marnyg/sap/agent/child"
+	"github.com/marnyg/sap/agent/parent"
 	irohtransport "github.com/marnyg/sap/iroh-transport"
 	"github.com/marnyg/sap/protocol/cert"
 	"github.com/marnyg/sap/protocol/facethttp"

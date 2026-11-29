@@ -18,7 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/marnyg/sap/actors/pirpc"
+	"github.com/marnyg/sap/agent/pirpc"
 	"github.com/marnyg/sap/protocol/actor"
 	"github.com/marnyg/sap/protocol/cert"
 	"github.com/marnyg/sap/protocol/facethttp"
@@ -133,16 +133,17 @@ type SteerRequest struct {
 	Message string `json:"message"`
 }
 
-// Agent is the task side of a child, an add-on wired through
-// Options.OnGrants (see the package doc): the handlers' shared state.
+// Agent is the task side of a child, an add-on wired through sap's
+// child.Options.OnGrants (see the package doc): the handlers' shared
+// state.
 // The handlers run in the mailbox loop, Run owns a.Grants — so Run
 // hands a copy in (OnGrants) and the handlers only read the copy.
 //
 //	ag, err := child.NewAgent(ctx, a, in.Parent, taskOptions, log)
 //	ag.Install()
-//	opts.Serves = append([]string{child.FacetPing}, ag.Facets()...)
+//	opts.Serves = append([]string{sapchild.FacetPing}, ag.Facets()...)
 //	opts.OnGrants = ag.OnGrants
-//	err = child.Run(ctx, a, in, opts)
+//	err = sapchild.Run(ctx, a, in, opts)
 //	ag.Shutdown() // waits (bounded) for a live run's upload
 type Agent struct {
 	a      *actor.Actor

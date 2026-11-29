@@ -15,7 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/marnyg/sap/actors/child"
+	sapchild "github.com/marnyg/sap/actors/child"
+	"github.com/marnyg/sap/agent/child"
 	"github.com/marnyg/sap/protocol/actor"
 	"github.com/marnyg/sap/protocol/cert"
 	"github.com/marnyg/sap/protocol/facethttp"
@@ -332,7 +333,7 @@ func (p *Parent) ping(ctx context.Context, id cert.ActorID) error {
 	var err error
 	for time.Now().Before(deadline) {
 		pctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		_, err = p.a.Send(pctx, id, child.FacetPing, []byte(`"hi"`))
+		_, err = p.a.Send(pctx, id, sapchild.FacetPing, []byte(`"hi"`))
 		cancel()
 		if err == nil {
 			return nil
@@ -414,7 +415,7 @@ func (p *Parent) lose(ctx context.Context, sess Session, from, reason string) er
 
 // ---- the kit's outfit -------------------------------------------------------
 
-// outfit is the kit's extra (cmd/spawn's, verbatim): one invoke grant
+// outfit is the kit's extra (cmd/agent-spawn's, verbatim): one invoke grant
 // on (parent, agent-events) for the kit's lifetime, held as this
 // actor's own consent so the one-link chain the child presents on
 // connect roots. The #renew beat re-issues and reinstalls it.

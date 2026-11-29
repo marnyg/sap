@@ -1,6 +1,6 @@
 // Command sap is the terminal client of the parent (talos-config-hp79):
 // list, watch, steer and move from a shell — the same JSON API the web
-// UI uses (actors/parent/web.go, webtasks.go), nothing else. Pure
+// UI uses (agent/parent/web.go, webtasks.go), nothing else. Pure
 // net/http: no iroh tag, so `go build ./...` compiles it.
 //
 //	sap login [-server URL]          browser approves, token lands here
@@ -688,7 +688,7 @@ func file(ctx context.Context, c *client, args []string) error {
 // way the web UI does (parent/ui/app.js): user and assistant messages,
 // tool calls with their result's first line, steer/abort stamps, the
 // settled line. -raw prints every event as `event SEQ TYPE RAW` — the
-// cmd/spawn printer, one line per event, deltas included.
+// cmd/agent-spawn printer, one line per event, deltas included.
 func watch(ctx context.Context, c *client, args []string) error {
 	fs := flag.NewFlagSet("watch", flag.ContinueOnError)
 	after := fs.Int64("after", 0, "start after this seq (0: from the beginning)")
