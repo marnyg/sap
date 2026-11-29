@@ -1,7 +1,8 @@
 // Package envelope is the sovereign-actor protocol's messaging record:
 // a self-authenticating Envelope (one capability invocation) and the
-// Reply bound to it. Spec: protocol/docs ADR-0001 § Decision Outcome
-// (envelope / reply / invocation / location record).
+// Reply bound to it. Spec: docs/spec/03-envelope.md (the normative
+// definition); the decision is docs/technical/adrs/0001 § Decision
+// Outcome (envelope / reply / invocation / location record).
 //
 // Both records are signed exactly like a cert: the signature covers the
 // RFC 8785 (JCS) canonical JSON of the record WITHOUT its "sig" field,

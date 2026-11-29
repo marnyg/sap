@@ -94,7 +94,7 @@ this scope.
   `docs/spec/` states the strict, fail-closed design; where the
   reference is laxer the gap is a numbered deviation (D1…) until
   fixed; conformance vectors are golden evidence generated through the
-  exported API, never the definition. _Proposed 2026-11-29._
+  exported API, never the definition. _Accepted 2026-11-29._
 
 The protocol's **founding** decisions are root ADRs, referenced here,
 not copied:

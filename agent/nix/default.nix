@@ -45,7 +45,7 @@ let
       # vendorHash: realise-then---rebuild recipe in .githooks/pre-push
       # (git add first; FOD drift after touching a replaced tree; the
       # two-step --rebuild check). The pre-push hook covers this module.
-      vendorHash = "sha256-SdK0q0eZAai9nDwWN6zx8I697FVV+tXq6a4ET51xJN8=";
+      vendorHash = "sha256-t6H6PKGvUhMMOtbc/V8eTycy09dw0fbklBvaAswa/1M=";
       tags = [ "iroh" ];
       env.CGO_ENABLED = 1;
       env.CGO_LDFLAGS = irohGo'.cgoLdflags;

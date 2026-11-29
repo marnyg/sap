@@ -26,10 +26,12 @@ type RenewRequest struct {
 }
 
 // RenewItem is one cert to renew. Cert is the wire JSON (cert.Encode)
-// of the currently held cert. Want, optional, is an UNSIGNED cert wire
-// JSON proposing a same-or-narrower replacement (fewer targets/facets,
-// delegable dropped, …); iss/iat/exp/sig in Want are ignored. Absent ⇒
-// re-issue with the same caveats.
+// of the currently held cert. Want, optional, is a cert wire JSON
+// proposing a same-or-narrower replacement (fewer targets/facets,
+// delegable dropped, …). Its iss/iat/exp/sig are not judged, but Want
+// still goes through the strict cert.DecodeCert, so they must be
+// well-formed (a valid actor id, hex sig): copy the held cert and change
+// its cav. Absent ⇒ re-issue with the same caveats. (docs/spec/04 #renew.)
 type RenewItem struct {
 	Cert json.RawMessage `json:"cert"`
 	Want json.RawMessage `json:"want,omitempty"`

@@ -17,10 +17,20 @@ import (
 // rotation) and the pin draws PIN_TRIVIAL / PIN_ROTATED / PIN_DEAD.
 //
 //   invTrivialPinsPreserveVerdicts  TestPinLaws/… + TestPinTrivialSweep
-//   invOldRootDiesOnRotation        TestPinLaws/…
 //   invNewRootAdmittedViaPin        TestPinLaws/…
-//   invDeadPinAdmitsNothing         TestPinLaws/…
-//   invCallerPinsIgnored            by construction — see TestPinCallerPinsIgnored
+//
+// and keeps, as Go-only properties under their d0o0 names, the three
+// negative bridge laws the model dropped in djdl (0e31e9f): its
+// mutants p1 (additive hop), p3 (dead ignored) and p4 (caller pins)
+// now die directly on the pin edge of the five "consented sovereign
+// vouches for key" laws (invMemberIssuerConsented,
+// invSpeakAsIssuerConsented, invGrantSpeakAsRequired,
+// invGroupMatchRootedInChain, invChainLinked), which this file does
+// not restate:
+//
+//   invOldRootDiesOnRotation        TestPinLaws/… (model: p1)
+//   invDeadPinAdmitsNothing         TestPinLaws/… (model: p3)
+//   invCallerPinsIgnored            TestPinLaws/… + TestPinCallerPinsIgnored (model: p4, `bundlePins`)
 //
 // Deviation from the model's generator (not from a law): the model
 // flips every OWNER1 signature to OWNER1_NEW under FRootRotated but
@@ -556,7 +566,8 @@ func TestPinResolveHop(t *testing.T) {
 	}
 }
 
-// TestPinCallerPinsIgnored is invCallerPinsIgnored's `bundlePins` half,
+// TestPinCallerPinsIgnored is invCallerPinsIgnored's `bundlePins` half
+// (the model's mutant p4, refuted on its pin edge since djdl),
 // which the type system discharges: Bundle has no pins field, so a
 // caller cannot present one. The test asserts the absence so a future
 // field cannot be added without meeting this comment (the model's

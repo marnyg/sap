@@ -44,7 +44,7 @@ let
       # source tree. Caveats (git add first; FOD drift after touching
       # protocol/*.go or iroh-go/iroh/*.go; recompute recipe): see the
       # vendorHash recipe (realise, then --rebuild) in .githooks/pre-push.
-      vendorHash = "sha256-Z+GIEY6xOE83CYwxl9PQyEkM2zTbYHkX+qe3GnIlYds=";
+      vendorHash = "sha256-HZxDwVixDwgHtUxY4cV2yvIf/u0LIEvQrPLo3jNSsco=";
       env.CGO_ENABLED = 1;
       env.CGO_LDFLAGS = irohGo'.cgoLdflags;
       nativeBuildInputs = [ irohGo'.iroh-relay ];

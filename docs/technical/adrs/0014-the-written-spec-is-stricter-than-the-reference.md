@@ -1,6 +1,7 @@
 # ADR-0014: The written spec is stricter than the reference; gaps are numbered deviations, vectors are golden evidence
 
-- Status: Proposed
+- Status: Accepted 2026-11-29 (owner; proposed the same day after
+  drafting `docs/spec/00–05`, spike `sap-m80`).
 - Date: 2026-11-29
 - Related: invariant 14 (the protocol is its written definition),
   invariant 5 (fail closed), invariant 9 (the mark — decision

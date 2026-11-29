@@ -44,7 +44,8 @@ type Receiver struct {
 	// through its pin (`Pin.Admits`), so a rotated-away root dies and a
 	// dead identity admits nothing. Receiver-held only, like SpeakAs:
 	// Bundle has no pins field, so nothing a caller presents can create,
-	// move or kill one (authorize.qnt invCallerPinsIgnored). Nil means
+	// move or kill one (authorize.qnt: `bundlePins` is read by nothing,
+	// mutant p4; Go: TestPinCallerPinsIgnored). Nil means
 	// "today's receiver": every address resolves as before.
 	Pins []*Pin
 }
@@ -263,16 +264,17 @@ type sovereign struct {
 // through that pin — a legacy EOA's identity address IS its epoch-0
 // root key, so after a rotation the OLD key would otherwise still
 // self-resolve to the identity and match the consent (the additive hop
-// was the first cut; authorize.qnt invOldRootDiesOnRotation refutes it,
-// mutant p1). With no pins the list is returned untouched (today's
+// was the first cut, mutant p1; authorize.qnt refutes it on the pin
+// edge of its five "consented sovereign vouches for key" laws). With no pins the list is returned untouched (today's
 // receiver, byte for byte). A trivial pin (root == address) subtracts
 // the name and adds it back — the identity map
 // (invTrivialPinsPreserveVerdicts); a rotated pin admits the new root
 // under the identity's name and nothing else
-// (invNewRootAdmittedViaPin); a dead pin admits nothing
-// (invDeadPinAdmitsNothing). One hop like speak-as: the identities a
-// pin yields are not resolved further. Pins the caller might carry do
-// not exist as a type (invCallerPinsIgnored).
+// (invNewRootAdmittedViaPin); a dead pin admits nothing (mutant p3,
+// refuted the same way; Go: TestPinLaws/invDeadPinAdmitsNothing). One
+// hop like speak-as: the identities a pin yields are not resolved
+// further. Pins the caller might carry do not exist as a type (mutant
+// p4; Go: TestPinCallerPinsIgnored).
 func (a *authCtx) resolve(c Cert, speakAs []Cert, now int64, groups []string, pins []*Pin) []sovereign {
 	ks := []sovereign{{ID: c.Iss, EffExp: c.Exp}}
 	for i := range speakAs {
