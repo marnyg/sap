@@ -469,7 +469,7 @@ func (p *Parent) Handler() http.Handler {
 		}
 		n, err := p.store.ChildLines(sess.ID)
 		if err != nil {
-			reject(w, err.Error(), http.StatusInternalServerError)
+			p.internal(w, "events count", sess.ID, err)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -483,7 +483,7 @@ func (p *Parent) Handler() http.Handler {
 		from, _ := strconv.Atoi(req.URL.Query().Get("from"))
 		have, err := p.store.ChildLines(sess.ID)
 		if err != nil {
-			reject(w, err.Error(), http.StatusInternalServerError)
+			p.internal(w, "events resume", sess.ID, err)
 			return
 		}
 		skip := have - from // lines the body repeats
@@ -521,8 +521,7 @@ func (p *Parent) Handler() http.Handler {
 		}
 		n, err := p.store.PutFile(sess.ID, req.Body)
 		if err != nil {
-			p.log.Warn("parent: session file", "session", sess.ID, "err", err)
-			reject(w, err.Error(), http.StatusInternalServerError)
+			p.internal(w, "session file", sess.ID, err)
 			return
 		}
 		p.log.Info("parent: session file stored", "session", sess.ID, "child", peer, "bytes", n)
@@ -541,7 +540,11 @@ func (p *Parent) sessionFor(w http.ResponseWriter, req *http.Request) (Session, 
 	run := req.PathValue("task")
 	peer, ok := facethttp.PeerFrom(req.Context())
 	if !ok || !ValidID(run) {
-		reject(w, "not a child", http.StatusForbidden)
+		msg := "not a child"
+		if ok {
+			msg = "bad run id"
+		}
+		reject(w, msg, http.StatusForbidden)
 		return Session{}, "", false
 	}
 	sess, err := p.store.ByRun(run)
@@ -552,8 +555,14 @@ func (p *Parent) sessionFor(w http.ResponseWriter, req *http.Request) (Session, 
 			sess.Run = run
 		}
 	}
-	if err != nil || sess.Child != peer {
+	switch {
+	case errors.Is(err, ErrNotFound), errors.Is(err, ErrRunMismatch), err == nil && sess.Child != peer:
 		reject(w, "not this session's child", http.StatusForbidden)
+		return Session{}, "", false
+	case err != nil:
+		// A store failure is not an auth verdict: 500, so the child's
+		// uploader retries instead of reading it as a refusal.
+		p.internal(w, "session lookup", run, err)
 		return Session{}, "", false
 	}
 	return sess, peer, true
@@ -574,6 +583,14 @@ func (p *Parent) sessionFor(w http.ResponseWriter, req *http.Request) (Session, 
 func reject(w http.ResponseWriter, msg string, code int) {
 	w.Header().Set("Connection", "close")
 	http.Error(w, msg, code)
+}
+
+// internal logs a store/file failure with its detail and answers the
+// peer a bare 500: the detail (sqlite, filesystem) is this process's,
+// not the remote child's to read.
+func (p *Parent) internal(w http.ResponseWriter, what, id string, err error) {
+	p.log.Warn("parent: agent-events: "+what, "id", id, "err", err)
+	reject(w, "internal error", http.StatusInternalServerError)
 }
 
 // ingest appends one stream line; the child_settled line also settles

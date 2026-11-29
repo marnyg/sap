@@ -1,9 +1,11 @@
 # ADR-0013: The agent product is an outside application in its own module; the generic child takes add-ons through one grants callback
 
-- Status: Proposed 2026-11-29 (grill-design on spike `sap-y7y`).
-  Accepted when step 3 below lands (the `agent` module builds, gates
-  green). Nothing built yet; `sap-5m0` (step 1) is a live bug fix that
-  stands on its own.
+- Status: Accepted 2026-11-29 (owner; proposed the same day in the
+  grill-design on spike `sap-y7y`). Built by a swarm the same day,
+  steps 1–4 on main: `sap-5m0` (`41acccb`, AdmitStream with pins),
+  `sap-7kr` (`c7cc272`, the OnGrants seam), `sap-nm5` (`04b885c`, the
+  `agent` module, images, pre-push rule), `sap-nf7` (`b27992a`,
+  `agent/docs`). Step 5 (talos-config) is `talos-config-oke7`.
 - Date: 2026-11-29
 - Related: invariant 14 (the protocol is its written definition,
   confirmed in the same session), ADR-0005 (consumer-driven runtime

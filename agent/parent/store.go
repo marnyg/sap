@@ -149,6 +149,10 @@ type Hit struct {
 // ErrNotFound is the missing session.
 var ErrNotFound = errors.New("parent: no such session")
 
+// ErrRunMismatch: SetRun found the session already bound to a different
+// run id — the caller is not that run.
+var ErrRunMismatch = errors.New("parent: session runs a different run")
+
 // Store is the parent's durable state. One process opens it (the PVC
 // is RWO and the Deployment Recreate); one connection serves it, which
 // is SQLite's own writer model and keeps the FTS and seq bookkeeping
@@ -341,7 +345,7 @@ func (s *Store) SetRun(id, run string) error {
 	if err != nil {
 		return err
 	}
-	return fmt.Errorf("parent: session %s runs %s, not %s", id, x.Run, run)
+	return fmt.Errorf("%w: session %s runs %s, not %s", ErrRunMismatch, id, x.Run, run)
 }
 
 // Started moves a pending session to running on the born child.

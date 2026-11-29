@@ -299,7 +299,7 @@ func (s *Store) Projects(v Viewer) ([]Project, error) {
 		q += ` WHERE owner = ?`
 		args = append(args, strings.ToLower(v.Wallet))
 	}
-	rows, err := s.db.Query(q+` ORDER BY created`, args...)
+	rows, err := s.db.Query(q+` ORDER BY created, rowid`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -600,7 +600,7 @@ func (s *Store) TasksInStates(match func(flow Flow, state string) bool) ([]Task,
 
 // Children lists the tasks carved out of parent.
 func (s *Store) ChildTasks(parent string) ([]Task, error) {
-	return s.queryTasks(`WHERE parent = ? ORDER BY created`, parent)
+	return s.queryTasks(`WHERE parent = ? ORDER BY created, rowid`, parent)
 }
 
 // CanTask reports whether v may act on the task: its owner, the
@@ -795,7 +795,7 @@ func textParts(content json.RawMessage) string {
 // SessionsOfTask lists the sessions that served the task, oldest
 // first: one per attempt at an agent state.
 func (s *Store) SessionsOfTask(task string) ([]Session, error) {
-	rows, err := s.db.Query(`SELECT `+sessionCols+` FROM sessions WHERE task = ? ORDER BY created`, task)
+	rows, err := s.db.Query(`SELECT `+sessionCols+` FROM sessions WHERE task = ? ORDER BY created, rowid`, task)
 	if err != nil {
 		return nil, err
 	}

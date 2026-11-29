@@ -39,18 +39,6 @@ this scope.
   preimage that excludes it; `pow:<bits>` is vocabulary v0 behind a
   pluggable `postage.Scheme`. _Accepted 2026-09-22 (M3, `0bc.3`)._
 
-The protocol's **founding** decisions are root ADRs, referenced here,
-not copied:
-
-- `talos-config:docs/technical/adrs/0017-authority-as-caller-carried-delegation-certs.md`
-  — authority is caller-carried delegation certs; policy compiles to
-  grants.
-- `talos-config:docs/technical/adrs/0018-unseal-is-a-speak-as-delegation-to-an-ephemeral-hub-key.md`
-  — the cold-root / hot-key `speak-as` split.
-- `talos-config:docs/technical/adrs/0019-time-is-a-trust-input-iat-low-water-mark-bounds-rollback.md`
-  — time as a trust input; `iat` low-water mark bounds rollback.
-- `talos-config:docs/technical/adrs/0020-monorepo-around-the-actor-protocol.md`
-  — the monorepo decision that created this scope.
 - [0008](0008-birth-is-a-facet-behind-a-per-spawn-open-consent.md) —
   birth is an ordinary envelope to a dedicated `#birth` facet behind a
   per-spawn aud-`*` consent (postage required); the intro nonce is
@@ -100,5 +88,18 @@ not copied:
   `Options.OnGrants` callback; chain-on-connect's bundle and
   `(*Actor).AdmitStream` (with pins) move to `protocol/actor`;
   `cmd/spawn` keeps the protocol instrument; product docs gather in
-  `agent/docs/`. _Proposed 2026-11-29 (spike sap-y7y); accepted when
-  the module lands._
+  `agent/docs/`. _Proposed and Accepted 2026-11-29 (spike sap-y7y);
+  steps 1–4 built the same day (`04b885c`)._
+
+The protocol's **founding** decisions are root ADRs, referenced here,
+not copied:
+
+- `talos-config:docs/technical/adrs/0017-authority-as-caller-carried-delegation-certs.md`
+  — authority is caller-carried delegation certs; policy compiles to
+  grants.
+- `talos-config:docs/technical/adrs/0018-unseal-is-a-speak-as-delegation-to-an-ephemeral-hub-key.md`
+  — the cold-root / hot-key `speak-as` split.
+- `talos-config:docs/technical/adrs/0019-time-is-a-trust-input-iat-low-water-mark-bounds-rollback.md`
+  — time as a trust input; `iat` low-water mark bounds rollback.
+- `talos-config:docs/technical/adrs/0020-monorepo-around-the-actor-protocol.md`
+  — the monorepo decision that created this scope.

@@ -482,7 +482,7 @@ func TestCrossRelayDial(t *testing.T) {
 // TestRelayTokenOnAnOpenRelay: a token is harmless where nobody reads
 // it — an ungated relay (access = everyone, the hub's today) admits an
 // endpoint that presents one, and it is reachable as usual. Long-lived
-// actors always claim their id (actors/cmd/internal/boot), gated relay
+// actors always claim their id (actors/boot), gated relay
 // or not.
 func TestRelayTokenOnAnOpenRelay(t *testing.T) {
 	ctx := testCtx(t)

@@ -23,8 +23,8 @@
 // cached record expires, so an idle parent can still #spawn.
 //
 // The agent-events facet (child.FacetAgentEvents): every connection is
-// decided by parent.Admit (VerifyChain over the preamble, the protocol's
-// own rule) and served by parent.Handler through facethttp.
+// decided by parent.Admit (actor.AdmitStream over the preamble, the
+// protocol's own rule) and served by parent.Handler through facethttp.
 //
 // FORGEJO_URL + FORGEJO_TOKEN (env, read-only token: a credential is not
 // a flag) feed the repo picker on the new-session/new-task forms with
@@ -50,6 +50,7 @@ import (
 	"github.com/marnyg/sap/agent/child"
 	"github.com/marnyg/sap/agent/parent"
 	irohtransport "github.com/marnyg/sap/iroh-transport"
+	"github.com/marnyg/sap/protocol/actor"
 	"github.com/marnyg/sap/protocol/cert"
 	"github.com/marnyg/sap/protocol/facethttp"
 	"github.com/marnyg/sap/protocol/lighthouse"
@@ -212,7 +213,13 @@ func accept(ctx context.Context, ep *irohtransport.Endpoint, ln *facethttp.Liste
 			}
 			if err := p.Admit(c.Peer(), pre); err != nil {
 				slog.Warn("parent: agent-events: refused", "peer", c.Peer(), "err", err)
-				_ = c.Refuse(ctx, err.Error())
+				// Fixed reasons, as cmd/spawn: the verifier's detail stays
+				// in this log, not on the wire to an unauthenticated peer.
+				reason := "not authorized"
+				if errors.Is(err, actor.ErrPreamble) {
+					reason = "malformed preamble"
+				}
+				_ = c.Refuse(ctx, reason)
 				return
 			}
 			if err := c.Admit(ctx); err != nil {

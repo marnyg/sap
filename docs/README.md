@@ -1,8 +1,10 @@
-# Protocol Documentation (sub-scope)
+# Protocol Documentation (repo root scope)
 
 Structured docs for the **sovereign-actor protocol** — the reusable
-core this repo is built around (decision `talos-config-5w1`). This is a
-*sub-scope* of the repo-root `docs/` tree and mirrors its layout:
+core this repo is built around (decision `talos-config-5w1`). Since the
+extraction (2026-11-28, talos-config ADR-0052) this is the repo's
+**root scope**; the agent product is a sub-scope below it
+(`agent/docs/`). Layout:
 
 - **`desired-state/`** — the protocol's OWN goals, invariants, and
   domain model. Written independently of talos, fly, nebula, or
@@ -14,9 +16,8 @@ core this repo is built around (decision `talos-config-5w1`). This is a
   caller-carried delegation certs), **0018** (unseal = `speak-as` to a
   hot key), and **0019** (time as a trust input / `iat` low-water
   mark); they are **referenced, not copied**.
-- **`day-to-day/`** — active cross-session context. Stubs until this
-  scope accrues its own sessions (see the root scope's `day-to-day/`
-  in the meantime).
+- **`day-to-day/`** — active cross-session context (handoff, focus,
+  notes, exploration log) for the whole repo.
 - [`sovereign-actor-protocol.md`](sovereign-actor-protocol.md) — the
   original design sketch (v4). Authoritative narrative; being
   gradually absorbed into `desired-state/`.
