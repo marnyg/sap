@@ -93,3 +93,12 @@ not copied:
   the proven key, a proxy ends the connection at expiry. No new verb,
   caveat or rule. _Proposed and Accepted 2026-11-28 (spike
   talos-config-qx5c); not built._
+- [0013](0013-the-agent-product-is-an-outside-application-module.md) —
+  the agent product leaves the `actors` module for its own in-repo
+  module `github.com/marnyg/sap/agent` (own tags; sap's four stay
+  lockstep); the generic child takes add-ons through one
+  `Options.OnGrants` callback; chain-on-connect's bundle and
+  `(*Actor).AdmitStream` (with pins) move to `protocol/actor`;
+  `cmd/spawn` keeps the protocol instrument; product docs gather in
+  `agent/docs/`. _Proposed 2026-11-29 (spike sap-y7y); accepted when
+  the module lands._

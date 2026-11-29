@@ -114,6 +114,16 @@
     holds no live edge. The platform behind a provisioner (k8s,
     docker, a market) changes the driver, never the contract.
 
+14. **The protocol is its written definition.** Wire formats,
+    mandated facet payloads, verification rules and transport
+    bindings are specified in `docs/` (with conformance vectors);
+    `protocol/` is a reference implementation of them, never the only
+    definition. Anything a peer must emit or accept is protocol and
+    gets specified; an application's own formats (a product's facets,
+    its stream payloads) are its spec, never the protocol's.
+    _(Confirmed 2026-11-29, grill-design on `sap-y7y`; the gap today —
+    no normative wire spec, no vectors — is `sap-m80`.)_
+
 ## Structural trade-offs (consequences of 1–9, stated so they are not "fixed")
 
 These are the price of stateless, self-rooted, offline-verifiable
