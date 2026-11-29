@@ -10,6 +10,12 @@ touching `protocol/`: the protocol's invariants are deployment-
 independent — no talos, fly, nebula or Kubernetes in them, and nothing
 in this repo may import a consumer.
 
+Dependency rule (ADR-0013): `protocol`, `iroh-*` and `actors` never
+import `agent` (`github.com/marnyg/sap/agent`, the agent product). The
+agent is an outside application that happens to live here: it builds
+from sap's exported packages only — no `internal/`. `pre-push` refuses
+`marnyg/sap/agent` in a non-agent `go.mod`.
+
 ## Hosting
 
 `origin` is Forgejo (`git.gw.mesh.internal/mar/sap`, the source of
@@ -21,25 +27,35 @@ only. Beads sync to origin's `refs/dolt/data` (`bd dolt push`).
 
 `git config core.hooksPath .githooks` once per clone. `pre-push` refuses
 a push that moves a module's vendored inputs while its nix `vendorHash`
-is stale (`SKIP_VENDOR_HASH=1` bypasses).
+is stale (`SKIP_VENDOR_HASH=1` bypasses), and — always — one that breaks
+the dependency rule above.
 
 ## Quality gates
 
-- `go test ./...` under `protocol/` and `actors/` is C-free and does
-  NOT run the iroh-tagged code. The tagged suites are nix builds:
-  `nix build .#iroh-transport` and `nix build .#actors-bin` (the latter
-  is also the only thing that compiles `actors/cmd/`). Run both after
-  touching `protocol/`, `iroh-go/`, `iroh-transport/` or `actors/`.
+- `go test ./...` under `protocol/`, `actors/` and `agent/` is C-free
+  and does NOT run the iroh-tagged code. The tagged suites are nix
+  builds: `nix build .#iroh-transport`, `nix build .#actors-bin` and
+  `nix build .#agent-bin` (the latter two are also the only things that
+  compile `actors/cmd/` and `agent/cmd/`). Run all three after touching
+  `protocol/`, `iroh-go/`, `iroh-transport/` or `actors/` — `agent`
+  replaces them all, so its vendorHash moves too; `agent-bin` alone
+  after touching only `agent/`.
 - `nix shell --inputs-from . nixpkgs#quint -c verification/quint/check.sh run`
   after touching a model or a law the protocol tests cite.
 
 ## Releasing
 
-All four modules are tagged together at one commit:
+sap's four modules are tagged together at one commit:
 `protocol/vX.Y.Z`, `iroh-go/vX.Y.Z`, `iroh-transport/vX.Y.Z`,
 `actors/vX.Y.Z`. Inside this repo they `replace` each other by relative
 path; the `require` lines name the version being released, which is
 what a consumer resolves. Bump them before tagging.
+
+`agent` tags `agent/vX.Y.Z` on its own cadence (ADR-0013). It keeps its
+relative `replace` lines too, but its `require` lines name an already
+tagged sap version: an agent change that needs an unreleased sap change
+ships as two releases — tag sap, then bump agent's `require` and tag
+agent.
 
 <!-- docs-skill:start -->
 ## Documentation contract

@@ -3,11 +3,14 @@
 # tag `iroh` (as config-server's do), so this is the only place they get
 # compiled and tested. Same shape as config-server/nix/default.nix:
 #
-#   nix build .#actors-bin       — host build: bin/{child,provisioner,lighthouse,parent,spawn,sap};
+#   nix build .#actors-bin       — host build: bin/{child,provisioner,lighthouse,spawn};
 #                                   checkPhase = go test ./... -tags iroh -race
 #   nix build .#actors-static    — pkgsStatic (musl) + -extldflags -static:
 #                                   what actors/image.nix ships. Linux only.
-#   nix build .#actors-image     — the child/provisioner image (image.nix)
+#   nix build .#actors-image     — the child/provisioner/lighthouse image (image.nix)
+#
+# The agent product's binaries are the agent module's (agent/nix,
+# ADR-0013).
 { pkgs, lib, self }:
 let
   # go.mod `replace`s ../protocol, ../iroh-transport and ../iroh-go, so
@@ -18,7 +21,6 @@ let
       ../go.mod
       ../go.sum
       (lib.fileset.fileFilter (f: f.hasExt "go") ../.)
-      ../parent/ui # go:embed: the parent's templates, JS and CSS
       ../../protocol/go.mod
       ../../protocol/go.sum
       (lib.fileset.fileFilter (f: f.hasExt "go") ../../protocol)
@@ -40,7 +42,7 @@ let
       # (git add first; FOD drift after touching a replaced tree; the
       # two-step --rebuild check). The pre-push hook and CI's vendor-hash
       # job cover this module too.
-      vendorHash = "sha256-ZWphf5lxn5r3GjeQyQ9terCPfl5Ju9JFE/uhReJdZjg=";
+      vendorHash = "sha256-Fapqn7+CUbsoVHi5MG5K8vJaJesxddhv27MCJSEYKzc=";
       tags = [ "iroh" ];
       env.CGO_ENABLED = 1;
       env.CGO_LDFLAGS = irohGo'.cgoLdflags;
@@ -58,7 +60,7 @@ let
         export GOCACHE=$TMPDIR/gocache-check
       '';
       passthru = { inherit (irohGo') iroh-ffi-static; };
-      meta.description = "sovereign-actor provisioner, child, lighthouse and parent binaries on iroh (k8s + docker drivers)";
+      meta.description = "sovereign-actor provisioner, generic child, lighthouse and spawn binaries on iroh (k8s + docker drivers)";
     };
 
   irohGo = import ../../iroh-go/nix { inherit pkgs lib self; };

@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/marnyg/sap/actors/child"
+	"github.com/marnyg/sap/agent/child"
 )
 
 //go:embed ui

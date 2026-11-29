@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/sap/actors/parent"
+	"github.com/marnyg/sap/agent/parent"
 )
 
 // testFlow is a flow whose personas are markers the fake pi answers

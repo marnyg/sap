@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build a nix2container image (x86_64-linux) and push it to ghcr.io,
-# then print it by digest. Shared by k8s/apps/gateway/build.sh and
-# actors/build.sh; fly/deploy.sh's shape: the build runs on a linux nix
+# then print it by digest. Shared by actors/build.sh, agent/build.sh
+# and agent/sandbox/build.sh; fly/deploy.sh's shape: the build runs on a linux nix
 # store over ssh from a laptop, the push where the closure is, with the
 # registry token handed over stdin into a throwaway auth file.
 #

@@ -21,7 +21,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/sap/actors/child"
+	sapchild "github.com/marnyg/sap/actors/child"
+	"github.com/marnyg/sap/agent/child"
 	"github.com/marnyg/sap/protocol/actor"
 	"github.com/marnyg/sap/protocol/cert"
 	"github.com/marnyg/sap/protocol/facethttp"
@@ -145,7 +146,7 @@ func fakePi(t *testing.T, hang bool) {
 
 // parentFacet is the parent's end of agent-events in-process: a
 // facethttp server fed by net.Pipe ends the Dialer hands over, with
-// the chain-on-connect preamble verified the way cmd/spawn does it
+// the chain-on-connect preamble verified the way cmd/agent-spawn does it
 // (cert.VerifyChain against the parent's authority).
 type parentFacet struct {
 	r           *rig
@@ -269,7 +270,7 @@ func (p *parentFacet) session(id string) ([]byte, bool) {
 	return b, ok
 }
 
-// agentOutfit is what cmd/spawn's Spec.Outfit does: grant the child
+// agentOutfit is what cmd/agent-spawn's Spec.Outfit does: grant the child
 // invoke on (parent, agent-events) for the kit's lifetime and hold
 // the same cert as a consent so the one-link chain roots.
 func agentOutfit(r *rig) func(cert.ActorID, int64) (spawn.Kit, error) {
@@ -294,7 +295,7 @@ func agentOutfit(r *rig) func(cert.ActorID, int64) (spawn.Kit, error) {
 func agentRig(t *testing.T, hang bool) (*rig, *parentFacet) {
 	t.Helper()
 	fakePi(t, hang)
-	r := setup(t, child.Options{Beat: 50 * time.Millisecond})
+	r := setup(t, sapchild.Options{Beat: 50 * time.Millisecond})
 	p := newParentFacet(r)
 	r.drv.task = &child.TaskOptions{PiBin: os.Args[0], Dial: p.dial, KillAfter: 2 * time.Second}
 	return r, p
@@ -305,7 +306,7 @@ func (r *rig) pingUntilUp(t *testing.T, id cert.ActorID) {
 	ctx, cancel := context.WithTimeout(r.ctx, 5*time.Second)
 	defer cancel()
 	waitFor(t, "ping", func() bool {
-		_, err := r.parent.Send(ctx, id, child.FacetPing, []byte(`"hi"`))
+		_, err := r.parent.Send(ctx, id, sapchild.FacetPing, []byte(`"hi"`))
 		return err == nil
 	})
 }

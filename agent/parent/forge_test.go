@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/sap/actors/parent"
+	"github.com/marnyg/sap/agent/parent"
 )
 
 // forgejo is a stub of GET /api/v1/repos/search: n repos, paged at

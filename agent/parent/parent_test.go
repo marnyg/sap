@@ -19,8 +19,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/sap/actors/child"
-	"github.com/marnyg/sap/actors/parent"
+	sapchild "github.com/marnyg/sap/actors/child"
+	"github.com/marnyg/sap/agent/child"
+	"github.com/marnyg/sap/agent/parent"
 	"github.com/marnyg/sap/protocol/actor"
 	"github.com/marnyg/sap/protocol/cert"
 	"github.com/marnyg/sap/protocol/facethttp"
@@ -36,7 +37,7 @@ const (
 )
 
 // The fake pi: this binary re-executed with PARENT_FAKE_PI=1 — the
-// shape of actors/child's test fake (copied, not imported). Canned
+// shape of agent/child's test fake (copied, not imported). Canned
 // turn on prompt; with PARENT_FAKE_HANG=1 it stops after message_start
 // until an abort or stdin EOF.
 func TestMain(m *testing.M) {
@@ -158,7 +159,7 @@ func jsonString(s string) string {
 }
 
 // rig: the parent (actor + spawner + store + parent.Parent), a
-// provisioner whose driver runs child.Run in-process against the fake
+// provisioner whose driver runs sapchild.Run in-process against the fake
 // pi, all on one memory network under one settable clock.
 type rig struct {
 	t      *testing.T
@@ -208,9 +209,9 @@ func (d *driver) Start(_ context.Context, spec provisioner.StartSpec) (provision
 		return "", err
 	}
 	ag.Install()
-	opts := child.Options{
+	opts := sapchild.Options{
 		Beat:     50 * time.Millisecond,
-		Serves:   append([]string{child.FacetPing}, ag.Facets()...),
+		Serves:   append([]string{sapchild.FacetPing}, ag.Facets()...),
 		OnGrants: ag.OnGrants,
 	}
 	select {
@@ -218,7 +219,7 @@ func (d *driver) Start(_ context.Context, spec provisioner.StartSpec) (provision
 	default:
 	}
 	go func() {
-		err := child.Run(d.r.ctx, a, in, opts)
+		err := sapchild.Run(d.r.ctx, a, in, opts)
 		ag.Shutdown()
 		d.ended <- err
 	}()

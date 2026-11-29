@@ -1,7 +1,15 @@
+# The agent-child image (ADR-0013; was sandbox-agent, built from
+# actors/sandbox): pi + the agent child (agent/cmd/child).
+#
+# NOTE: the batch (AGENT_PROMPT) and interactive (tmux) entrypoint
+# modes below, and everything agent.yaml, move to talos-config
+# (talos-config-oke7), layered on this image; they stay here until
+# that lands. The SAP_INTRO (child) mode is the one this image is for.
+#
 # The agent harness image (talos-config-tj7c, ADR-0035's "null option"):
 # pi — the coding agent the owner already drives — plus the tools it
 # shells out to, as one non-root image a Job runs under RuntimeClass
-# kata — and, since e6pu, the protocol child beat (actors/cmd/child)
+# kata — and, since e6pu, the agent child (agent/cmd/child)
 # beside it, so the same image is also what a parent names in #spawn.
 #
 # Three modes, chosen by the entrypoint from the environment:
@@ -12,7 +20,7 @@
 #                       parent's #birth, beats, and serves #task/#steer/
 #                       #abort by running `pi --mode rpc` in /workspace
 #                       and streaming its records up the parent's
-#                       agent-events facet (actors/child). A #task that
+#                       agent-events facet (agent/child). A #task that
 #                       names a repo is cloned under /workspace and the
 #                       result pushed as a branch + PR by the child
 #                       itself (e6pu.3): FORGEJO_URL/TOKEN arrive by the
@@ -61,8 +69,8 @@
 # tools on a nixpkgs bump.
 # x86_64-linux only; from a laptop:
 #
-#   actors/sandbox/build.sh     # HUB_BUILDER=mar@nixos: build, push ghcr.io/marnyg/sandbox-agent:<rev>
-{ pkgs, lib, self, nix2container, pi, actors }:
+#   agent/sandbox/build.sh      # HUB_BUILDER=mar@nixos: build, push ghcr.io/marnyg/agent-child:<rev>
+{ pkgs, lib, self, nix2container, pi, agent }:
 let
   entrypoint = pkgs.writeShellApplication {
     name = "agent-entrypoint";
@@ -70,7 +78,7 @@ let
     text = ''
       export HOME=''${HOME:-/workspace}
       # A lease: the child beat owns the process from here. pi's
-      # provider/model ride SAP_PI_ARGS (comma-separated, cmd/child);
+      # provider/model ride SAP_PI_ARGS (comma-separated, agent/cmd/child);
       # the workspace is HOME, as in the other modes.
       if [ -n "''${SAP_INTRO:-}" ]; then
         mkdir -p "$HOME"
@@ -104,7 +112,7 @@ let
   root = pkgs.runCommand "sandbox-agent-root" { } ''
     mkdir -p $out/usr/local/bin $out/etc
     ln -s ${entrypoint}/bin/agent-entrypoint $out/usr/local/bin/agent-entrypoint
-    ln -s ${actors}/bin/child $out/usr/local/bin/child
+    ln -s ${agent}/bin/child $out/usr/local/bin/child
     echo 'nobody:x:65534:65534:nobody:/workspace:/bin/bash' > $out/etc/passwd
     echo 'nobody:x:65534:' > $out/etc/group
     # docs/tmux.md in pi: extended keys so Shift/Ctrl+Enter reach pi.
@@ -153,7 +161,7 @@ let
   toolsLayer = nix2container.buildLayer { deps = [ env ]; layers = [ piLayer ]; maxLayers = 16; };
 in
 nix2container.buildImage {
-  name = "ghcr.io/marnyg/sandbox-agent";
+  name = "ghcr.io/marnyg/agent-child";
   tag = self.shortRev or self.dirtyShortRev or "dev";
   layers = [ piLayer toolsLayer ];
   # What is left for the image's own layer: the entrypoint, the child

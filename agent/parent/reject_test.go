@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/marnyg/sap/actors/parent"
+	"github.com/marnyg/sap/agent/parent"
 	"github.com/marnyg/sap/protocol/cert"
 	"github.com/marnyg/sap/protocol/facethttp"
 )

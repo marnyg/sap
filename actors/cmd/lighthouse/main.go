@@ -72,7 +72,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/marnyg/sap/actors/cmd/internal/boot"
+	"github.com/marnyg/sap/actors/boot"
 	"github.com/marnyg/sap/actors/relaygate"
 	irohtransport "github.com/marnyg/sap/iroh-transport"
 	"github.com/marnyg/sap/protocol/actor"

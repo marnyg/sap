@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/marnyg/sap/actors/child"
+	"github.com/marnyg/sap/agent/child"
 )
 
 // The task engine (spike y8m0): tasks move through their project's
