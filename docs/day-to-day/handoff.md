@@ -30,21 +30,22 @@
 
 ## Loose threads
 
-- **Nothing pushed, no tags, beads not closed** — awaiting the owner.
-  Tags when ready: sap's four lockstep (protocol, iroh-go,
-  iroh-transport, actors — `require` lines first), then `agent/v0.1.0`.
-- ADR-0013 says "Accepted when step 3 lands" — it has; status not
-  flipped yet. Exploration-log "Product split" prunes once it is.
-- talos side: `talos-config-oke7` (image refs, batch/tmux modes,
-  `agent-spawn` rename, docs pointer) — see notes.md interim entry.
-- Open calls from the workers: cmd/spawn's loop copied, not extracted
-  (~190 lines duplicated in `agent/cmd/agent-spawn`/`child`); package
-  `child` in agent with sap's aliased `sapchild`; hideProc dropped from
-  the generic child; Transition/Attempt terms still in talos-config.
+- **Released 2026-11-29** at `65deed4`: protocol/iroh-go/iroh-transport/
+  actors `v0.1.1`, `agent/v0.1.0`; ADR-0013 Accepted; the six swarm
+  beads closed; build calls recorded as decision `sap-8mk`.
+- Broken windows fixed after the swarm (`3a1bbb5`): store failures are
+  500s not 403s on agent-events, fixed refuse reasons in
+  agent/cmd/parent, `ORDER BY created, rowid`, root docs README.
+- talos side: `talos-config-oke7` (image refs — the parent left
+  `sap-actors`; batch/tmux modes; `agent-spawn` rename; docs pointer).
+  Until then see notes.md's interim entry.
+- Filed debt: `sap-c48` (cmd/spawn loop copied), `sap-6vd`
+  (TestTaskRunsThroughFlow flake), `sap-uuc` (pin-less test dialer),
+  `sap-paa` (Transition/Attempt into agent/docs).
 - Wire spec + vectors (`sap-m80`); invariant 14 stated, not met.
 
 ## Suggested next steps
 
-- Push, tag, close the six beads; then `talos-config-oke7`.
+- `talos-config-oke7` (consume sap v0.1.1 / agent v0.1.0).
 - `sap-i14` is unblocked (the parent as issue processor) — in
   `agent/docs` scope now.

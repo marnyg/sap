@@ -2,10 +2,8 @@
 
 <!-- Forward-looking for the protocol scope. ~20 lines. -->
 
-**Now:** **ship the split** — ADR-0013 steps 1–4 are on main (the
-`agent` module, the `OnGrants` seam, `AdmitStream` with pins,
-`agent/docs`); release them (sap's four lockstep tags, then
-`agent/v0.1.0`), then step 5 in talos-config (`talos-config-oke7`).
+**Now:** **the split is released** (sap v0.1.1, `agent/v0.1.0`,
+ADR-0013 Accepted); step 5 is talos-config's (`talos-config-oke7`).
 After that the product work (`sap-i14`) continues in `agent/` under
 `agent/docs`, and the protocol scope turns to its written definition
 (`sap-m80`).
