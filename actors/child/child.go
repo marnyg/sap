@@ -14,15 +14,19 @@
 //
 // # The agent (task.go)
 //
-// With Options.Task set the child is also an agent (ADR-0037,
-// talos-config-e6pu.2): it serves #task, #steer and #abort to the
-// parent, runs `pi --mode rpc` through actors/pirpc, and ships every
-// record pi writes up the parent's agent-events stream facet as one
-// long HTTP POST, chain-on-connect with the chain the Kit's Outfit
+// Run knows nothing about the agent; it is an add-on the caller wires
+// through the one seam, Options.OnGrants (ADR-0013). An Agent
+// (ADR-0037, talos-config-e6pu.2) serves #task, #steer and #abort to
+// the parent, runs `pi --mode rpc` through actors/pirpc, and ships
+// every record pi writes up the parent's agent-events stream facet as
+// one long HTTP POST, chain-on-connect with the chain the Kit's Outfit
 // granted at (parent, agent-events). The run's outcome is the stream's
 // last line; the session JSONL follows as a PUT. The deadline — ctx
-// end, lapse, #abort — closes pi's stdin and ends the upload cleanly,
-// and Run waits (bounded) for that before returning.
+// end, lapse, #abort — closes pi's stdin and ends the upload cleanly.
+// The caller wires it before Run — builds it, installs its handlers,
+// adds its Facets to Options.Serves, sets Options.OnGrants to its
+// OnGrants — and shuts it down once Run returns, which waits (bounded)
+// for a live run's upload. Agent's doc has the pattern.
 //
 // # What the beat renews
 //
@@ -46,6 +50,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"time"
 
 	"github.com/marnyg/sap/protocol/actor"
@@ -89,10 +94,16 @@ type Options struct {
 	LocationTTL int64
 	// Log receives each beat's outcome. nil ⇒ slog.Default().
 	Log *slog.Logger
-	// Task, when its PiBin is set, makes the child an agent: the task
-	// facets are served (and, with Serves nil, consented) and their
-	// handlers installed by Run.
-	Task TaskOptions
+	// OnGrants, when set, hears the held grants and the parent's
+	// current endpoints: once right after Born — before the relay
+	// presentation — and again after every successful renewal, never
+	// after a failed one. It is called on Run's goroutine with a shallow
+	// copy of a.Grants: the map is the callee's, the chains are shared
+	// but never edited in place (a renewal replaces a chain, so a held
+	// slice stays as it was). parentHints are the parent's cached
+	// reach-me-at endpoints, the intro's otherwise. It must not block
+	// for long: the beat waits for it. An Agent's OnGrants is one.
+	OnGrants func(grants map[actor.GrantKey][]cert.Cert, parentHints []string)
 	// Present shows the gate of the network's relay a chain that admits
 	// this actor (protocol ADR-0012; relaygate.Presenter is one).
 	// Required when the intro carries a relay birth link — the caller
@@ -107,9 +118,6 @@ type Options struct {
 
 func (o Options) serves() []string {
 	if o.Serves == nil {
-		if o.Task.PiBin != "" {
-			return []string{FacetPing, FacetTask, FacetSteer, FacetAbort}
-		}
 		return []string{FacetPing}
 	}
 	return o.Serves
@@ -155,25 +163,19 @@ func Ping(_ context.Context, inv *actor.Invocation) ([]byte, error) {
 // served facets, and #birth's reply is not enough to be reachable);
 // Run itself is the only goroutine that touches a.Grants, as Send and
 // Born require. FacetPing's handler is installed here when served;
-// so are the task facets' when o.Task.PiBin is set (they run in the
-// mailbox loop and read a copy of the agent-events chain Run hands
-// them after Born and after each renewal).
+// any other served facet's handler is the caller's, and whatever it
+// needs of the grants it hears through o.OnGrants.
 func Run(ctx context.Context, a *actor.Actor, in spawn.Intro, o Options) error {
 	log := o.log().With("parent", in.Parent, "me", a.ID())
 	serves := o.serves()
-	var ag *agent
 	for _, f := range serves {
-		switch f {
-		case FacetPing:
+		if f == FacetPing {
 			a.AcceptTable[FacetPing] = Ping
-		case FacetTask, FacetSteer, FacetAbort:
-			if ag == nil {
-				if o.Task.PiBin == "" || o.Task.Dial == nil {
-					return fmt.Errorf("child: serving %s needs Options.Task.PiBin and .Dial", f)
-				}
-				ag = newAgent(ctx, a, in.Parent, o.Task, log)
-				ag.install()
-			}
+		}
+	}
+	onGrants := func() {
+		if o.OnGrants != nil {
+			o.OnGrants(maps.Clone(a.Grants), hints(a, in))
 		}
 	}
 	// A gated relay (ADR-0012): where the kit's relay chain is held,
@@ -206,15 +208,12 @@ func Run(ctx context.Context, a *actor.Actor, in spawn.Intro, o Options) error {
 		return fmt.Errorf("child: born: %w", err)
 	}
 	log.Info("child: born", "grants", len(kit.Grants), "locations", len(kit.Locations), "serves", serves)
-	// The agent's chain FIRST: the parent sends #task the moment its
-	// #birth handler has answered, so it is already on its way. A
+	// The grants to the add-on FIRST: the parent sends #task the moment
+	// its #birth handler has answered, so it is already on its way. A
 	// presentation is an HTTPS round trip to the gate; made first, it
 	// let #task arrive to a child with no agent-events chain yet and
 	// fail the session (2026-11-28, the first child on the gated relay).
-	if ag != nil {
-		ag.setChain(a.Grants[actor.GrantKey{Target: in.Parent, Facet: FacetAgentEvents}], hints(a, in))
-		defer ag.shutdown()
-	}
+	onGrants()
 	// The birth link admits only until the window ends: swap it for the
 	// kit's own chain now.
 	present()
@@ -240,9 +239,7 @@ func Run(ctx context.Context, a *actor.Actor, in spawn.Intro, o Options) error {
 			log.Warn("child: renew failed", "err", err)
 		} else {
 			log.Info("child: renewed", "certs", n)
-			if ag != nil {
-				ag.setChain(a.Grants[actor.GrantKey{Target: in.Parent, Facet: FacetAgentEvents}], hints(a, in))
-			}
+			onGrants()
 		}
 		// Every beat, renewed or not: a gate that restarted has
 		// forgotten this actor and only this brings it back.

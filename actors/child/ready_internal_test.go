@@ -2,11 +2,14 @@ package child
 
 import (
 	"context"
+	"errors"
+	"io"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/marnyg/sap/protocol/actor"
+	"github.com/marnyg/sap/protocol/cert"
 	"github.com/marnyg/sap/protocol/envelope"
 )
 
@@ -22,10 +25,10 @@ func TestTaskWaitsForSetup(t *testing.T) {
 
 	// Set up late, with no chain: the refusal waits for the setup and
 	// is the outfit one, not "not set up".
-	ag := newAgent(context.Background(), nil, "ed:p", TaskOptions{}, nil)
+	ag := testAgent(t)
 	go func() {
 		time.Sleep(100 * time.Millisecond)
-		ag.setChain(nil, nil)
+		ag.OnGrants(nil, nil)
 	}()
 	began := time.Now()
 	_, err := ag.task(context.Background(), inv)
@@ -43,10 +46,24 @@ func TestTaskWaitsForSetup(t *testing.T) {
 	}
 
 	// Never set up: refused after readyWait, saying so.
-	never := newAgent(context.Background(), nil, "ed:p", TaskOptions{}, nil)
+	never := testAgent(t)
 	began = time.Now()
 	_, err = never.task(context.Background(), inv)
 	if err == nil || !strings.Contains(err.Error(), "not set up yet") || time.Since(began) < readyWait {
 		t.Fatalf("never set up: err = %v after %s", err, time.Since(began))
 	}
+}
+
+// testAgent is an agent with no actor behind it: enough for #task's
+// checks before the dial, never for a run.
+func testAgent(t *testing.T) *Agent {
+	t.Helper()
+	dial := func(context.Context, cert.ActorID, []string, []byte) (io.ReadWriteCloser, error) {
+		return nil, errors.New("no dial in this test")
+	}
+	ag, err := NewAgent(context.Background(), nil, "ed:p", TaskOptions{PiBin: "pi", Dial: dial}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ag
 }

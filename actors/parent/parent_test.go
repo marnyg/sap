@@ -203,12 +203,25 @@ func (d *driver) Start(_ context.Context, spec provisioner.StartSpec) (provision
 	}
 	a := d.r.actor("child-" + spec.Lease[:4])
 	go func() { _ = a.Listen(d.r.ctx) }()
-	opts := child.Options{Beat: 50 * time.Millisecond, Task: child.TaskOptions{PiBin: os.Args[0], Dial: d.r.dial, KillAfter: 2 * time.Second}}
+	ag, err := child.NewAgent(d.r.ctx, a, in.Parent, child.TaskOptions{PiBin: os.Args[0], Dial: d.r.dial, KillAfter: 2 * time.Second}, nil)
+	if err != nil {
+		return "", err
+	}
+	ag.Install()
+	opts := child.Options{
+		Beat:     50 * time.Millisecond,
+		Serves:   append([]string{child.FacetPing}, ag.Facets()...),
+		OnGrants: ag.OnGrants,
+	}
 	select {
 	case d.child <- a:
 	default:
 	}
-	go func() { d.ended <- child.Run(d.r.ctx, a, in, opts) }()
+	go func() {
+		err := child.Run(d.r.ctx, a, in, opts)
+		ag.Shutdown()
+		d.ended <- err
+	}()
 	return provisioner.Handle("ctr-" + spec.Lease), nil
 }
 
