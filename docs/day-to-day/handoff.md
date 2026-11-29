@@ -32,8 +32,9 @@
   reference's tests). Facet-payload vectors would be the next increment.
 - The membership profile (`cert.Authorize`/`Bundle`) stays in
   `protocol/` for now — `sap-6h5`. `facethttp` moves out — `sap-dnj`.
-- `sap-i14` (the parent as issue processor, agent scope) was next in
-  the queue and not started.
+- `sap-i14` closed as built (talos ADR-0043, deployed `a082862`); what
+  it left: `sap-e49` (live confirmation), `sap-fcw` (name the product),
+  `sap-lw6` (beads → product import, after `sap-h54`), plus `sap-a7o`.
 
 ## Suggested next steps
 
@@ -43,4 +44,5 @@
 - `sap-l6h` + `sap-4vr` together: model first (`clock.qnt` /
   `authorize.qnt`), then `rootCerts`; `markDeviations` in
   `chains_test.go` goes empty.
-- `sap-i14` in `agent/docs`.
+- `sap-e49`: file one real task on the deployed parent and walk it to
+  `ready` (agent scope).
