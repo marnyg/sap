@@ -18,7 +18,8 @@
 //	SAP_LOG     iroh log level: trace|debug|info|warn (off by default)
 //	SAP_PI      the pi binary (default pi); the child serves #task,
 //	            #steer and #abort and streams pi's records up the
-//	            parent's agent-events facet (child.TaskOptions);
+//	            parent's agent-events facet (a child.Agent, wired
+//	            into child.Run through Options.OnGrants);
 //	            SAP_PI="" (set, empty) ⇒ #ping only
 //	SAP_PI_ARGS extra pi arguments, comma-separated (--provider,x,…)
 //	SAP_WORKDIR pi's working directory; default /workspace. A #task
@@ -129,7 +130,21 @@ func main() {
 	listen := make(chan error, 1)
 	go func() { listen <- a.Listen(ctx) }()
 
-	err = child.Run(ctx, a, in, child.Options{Beat: beat, Task: task, Present: present})
+	opts := child.Options{Beat: beat, Present: present}
+	var ag *child.Agent
+	if task.PiBin != "" {
+		ag, err = child.NewAgent(ctx, a, in.Parent, task, slog.Default().With("parent", in.Parent, "me", a.ID()))
+		if err != nil {
+			log.Fatal(err)
+		}
+		ag.Install()
+		opts.Serves = append([]string{child.FacetPing}, ag.Facets()...)
+		opts.OnGrants = ag.OnGrants
+	}
+	err = child.Run(ctx, a, in, opts)
+	if ag != nil {
+		ag.Shutdown() // a live run's last line and session, bounded
+	}
 	stop()
 	<-listen
 	switch {

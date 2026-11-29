@@ -24,8 +24,8 @@ import (
 	"github.com/marnyg/sap/protocol/facethttp"
 )
 
-// The agent facets (ADR-0037, talos-config-e6pu.2): a child whose
-// Options.Task names a pi binary serves these three beside FacetPing
+// The agent facets (ADR-0037, talos-config-e6pu.2): a child wired
+// with an Agent serves these three beside FacetPing (Agent.Facets)
 // and consents the parent to them at Born. One task per child (v0).
 const (
 	// FacetTask starts a run: `{"prompt": "…", "repo": "owner/name",
@@ -64,10 +64,9 @@ const (
 // Open; tests hand over one end of a net.Pipe.
 type Dialer func(ctx context.Context, parent cert.ActorID, hints []string, preamble []byte) (io.ReadWriteCloser, error)
 
-// TaskOptions is the agent half of Options: set PiBin to serve the
-// task facets.
+// TaskOptions configures an Agent (NewAgent).
 type TaskOptions struct {
-	// PiBin is the pi binary; "" ⇒ the child serves FacetPing only.
+	// PiBin is the pi binary. Required.
 	PiBin string
 	// PiArgs follow `--mode rpc --session-dir DIR` on pi's command line.
 	PiArgs []string
@@ -78,8 +77,7 @@ type TaskOptions struct {
 	// Forge is where a task's repo is cloned from and its result pushed
 	// to (ADR-0037); zero ⇒ a #task naming a repo is refused.
 	Forge Forge
-	// Dial reaches the parent's FacetAgentEvents facet. Required when
-	// PiBin is set.
+	// Dial reaches the parent's FacetAgentEvents facet. Required.
 	Dial Dialer
 	// KillAfter bounds pi's shutdown after its stdin is closed; 0 ⇒
 	// pirpc's default (10 s).
@@ -106,8 +104,8 @@ type Settled struct {
 // TypeSettled is Settled.Type.
 const TypeSettled = "child_settled"
 
-// settleGrace bounds how long Run waits, after its own end, for a live
-// task to close pi (KillAfter at most) and finish its upload.
+// settleGrace bounds how long Shutdown waits, after Run's end, for a
+// live task to close pi (KillAfter at most) and finish its upload.
 const settleGrace = 25 * time.Second
 
 // stateTimeout bounds the get_state after settle.
@@ -135,15 +133,23 @@ type SteerRequest struct {
 	Message string `json:"message"`
 }
 
-// agent is the task side of a child: the handlers' shared state. The
-// handlers run in the mailbox loop, Run owns a.Grants — so Run copies
-// the chain in (setChain) and the handlers only read the copy.
-type agent struct {
+// Agent is the task side of a child, an add-on wired through
+// Options.OnGrants (see the package doc): the handlers' shared state.
+// The handlers run in the mailbox loop, Run owns a.Grants — so Run
+// hands a copy in (OnGrants) and the handlers only read the copy.
+//
+//	ag, err := child.NewAgent(ctx, a, in.Parent, taskOptions, log)
+//	ag.Install()
+//	opts.Serves = append([]string{child.FacetPing}, ag.Facets()...)
+//	opts.OnGrants = ag.OnGrants
+//	err = child.Run(ctx, a, in, opts)
+//	ag.Shutdown() // waits (bounded) for a live run's upload
+type Agent struct {
 	a      *actor.Actor
 	parent cert.ActorID
 	o      TaskOptions
 	log    *slog.Logger
-	base   context.Context // every run's parent; shutdown cancels it
+	base   context.Context // every run's parent; Shutdown cancels it
 	stop   context.CancelFunc
 
 	mu    sync.Mutex
@@ -151,14 +157,14 @@ type agent struct {
 	hints []string
 	cur   *run
 
-	// ready is closed by the first setChain: Run has finished the
+	// ready is closed by the first OnGrants: Run has finished the
 	// post-birth setup the task facets read. Until then a #task waits
 	// (readyWait at most) instead of being refused.
 	ready     chan struct{}
 	readyOnce sync.Once
 }
 
-// readyWait bounds how long a #task waits for Run's first setChain.
+// readyWait bounds how long a #task waits for Run's first OnGrants.
 // The parent sends #task as soon as its #birth handler answers, so a
 // #task can land in the instant between the child's consent being
 // installed (inside Born) and Run handing the agent its chain; it used
@@ -175,21 +181,41 @@ type run struct {
 	pi      *pirpc.Client
 }
 
-func newAgent(ctx context.Context, a *actor.Actor, parent cert.ActorID, o TaskOptions, log *slog.Logger) *agent {
+// NewAgent is the agent of actor a, child of parent; every run's
+// context derives from ctx. o.PiBin and o.Dial are required. nil log
+// ⇒ slog.Default(). Wire it with Install, Facets and OnGrants before
+// Run, and call Shutdown after Run returns.
+func NewAgent(ctx context.Context, a *actor.Actor, parent cert.ActorID, o TaskOptions, log *slog.Logger) (*Agent, error) {
+	if o.PiBin == "" || o.Dial == nil {
+		return nil, errors.New("child: an agent needs TaskOptions.PiBin and .Dial")
+	}
+	if log == nil {
+		log = slog.Default()
+	}
 	base, stop := context.WithCancel(ctx)
-	return &agent{a: a, parent: parent, o: o, log: log, base: base, stop: stop, ready: make(chan struct{})}
+	return &Agent{a: a, parent: parent, o: o, log: log, base: base, stop: stop, ready: make(chan struct{})}, nil
 }
 
-func (ag *agent) install() {
+// Facets are the facets the agent serves: Options.Serves beside
+// FacetPing, so the parent is consented to them at Born.
+func (ag *Agent) Facets() []string {
+	return []string{FacetTask, FacetSteer, FacetAbort}
+}
+
+// Install puts the task facets' handlers into a.AcceptTable. Call it
+// before Run (and before a.Listen delivers): Born consents the parent
+// to them, and the parent calls #task as soon as #birth answers.
+func (ag *Agent) Install() {
 	ag.a.AcceptTable[FacetTask] = ag.task
 	ag.a.AcceptTable[FacetSteer] = ag.steer
 	ag.a.AcceptTable[FacetAbort] = ag.abort
 }
 
-// setChain publishes the chain held at (parent, FacetAgentEvents) and
-// the parent's current endpoints for the handlers. Called by Run after
-// Born and after each renewal.
-func (ag *agent) setChain(chain []cert.Cert, hints []string) {
+// OnGrants is the agent's Options.OnGrants: it takes the chain held at
+// (parent, FacetAgentEvents) and the parent's current endpoints for
+// the handlers, and the first call marks the post-birth setup done.
+func (ag *Agent) OnGrants(grants map[actor.GrantKey][]cert.Cert, hints []string) {
+	chain := grants[actor.GrantKey{Target: ag.parent, Facet: FacetAgentEvents}]
 	ag.mu.Lock()
 	defer ag.mu.Unlock()
 	ag.chain = append([]cert.Cert(nil), chain...)
@@ -197,9 +223,9 @@ func (ag *agent) setChain(chain []cert.Cert, hints []string) {
 	ag.readyOnce.Do(func() { close(ag.ready) })
 }
 
-// waitReady blocks until Run's first setChain, readyWait, or ctx —
+// waitReady blocks until Run's first OnGrants, readyWait, or ctx —
 // whichever is first. It reports whether the setup is done.
-func (ag *agent) waitReady(ctx context.Context) bool {
+func (ag *Agent) waitReady(ctx context.Context) bool {
 	select {
 	case <-ag.ready:
 		return true
@@ -216,10 +242,10 @@ func (ag *agent) waitReady(ctx context.Context) bool {
 	return false
 }
 
-// shutdown ends a live run and waits (settleGrace at most) for its
+// Shutdown ends a live run and waits (settleGrace at most) for its
 // upload to finish, so a SIGTERM or lapse still delivers the stream's
-// last line and the session.
-func (ag *agent) shutdown() {
+// last line and the session. Call it once Run has returned.
+func (ag *Agent) Shutdown() {
 	ag.stop()
 	ag.mu.Lock()
 	r := ag.cur
@@ -254,7 +280,7 @@ var dialWait = 10 * time.Second
 // beat, not an inbound handler.
 // A #task that arrives before Run has set the agent up waits for it
 // (waitReady) rather than being refused.
-func (ag *agent) task(ctx context.Context, inv *actor.Invocation) ([]byte, error) {
+func (ag *Agent) task(ctx context.Context, inv *actor.Invocation) ([]byte, error) {
 	var req TaskRequest
 	if err := json.Unmarshal(inv.Envelope.Payload, &req); err != nil {
 		return nil, fmt.Errorf("child: #task: payload: %w", err)
@@ -285,7 +311,7 @@ func (ag *agent) task(ctx context.Context, inv *actor.Invocation) ([]byte, error
 
 // reserve takes the one task slot for a new run and returns what its
 // dial needs: the run's context, the preamble, the parent's endpoints.
-func (ag *agent) reserve() (context.Context, *run, []byte, []string, error) {
+func (ag *Agent) reserve() (context.Context, *run, []byte, []string, error) {
 	ag.mu.Lock()
 	defer ag.mu.Unlock()
 	if ag.cur != nil {
@@ -310,8 +336,8 @@ func (ag *agent) reserve() (context.Context, *run, []byte, []string, error) {
 }
 
 // release frees the slot a run reserved but never started (its dial
-// failed), so a shutdown waiting on it does not wait for settleGrace.
-func (ag *agent) release(r *run) {
+// failed), so a Shutdown waiting on it does not wait for settleGrace.
+func (ag *Agent) release(r *run) {
 	ag.mu.Lock()
 	if ag.cur == r {
 		ag.cur = nil
@@ -323,7 +349,7 @@ func (ag *agent) release(r *run) {
 
 // steer serves FacetSteer: pi's steer, inline (its response is
 // immediate: queued or handled), bounded.
-func (ag *agent) steer(ctx context.Context, inv *actor.Invocation) ([]byte, error) {
+func (ag *Agent) steer(ctx context.Context, inv *actor.Invocation) ([]byte, error) {
 	var req SteerRequest
 	if err := json.Unmarshal(inv.Envelope.Payload, &req); err != nil {
 		return nil, fmt.Errorf("child: #steer: payload: %w", err)
@@ -348,7 +374,7 @@ func (ag *agent) steer(ctx context.Context, inv *actor.Invocation) ([]byte, erro
 // the loop (it answers once the session is idle, which may take a
 // tool call's time), then end the run's context — closing stdin,
 // which is the deadline either way. Replies at once.
-func (ag *agent) abort(_ context.Context, _ *actor.Invocation) ([]byte, error) {
+func (ag *Agent) abort(_ context.Context, _ *actor.Invocation) ([]byte, error) {
 	ag.mu.Lock()
 	r := ag.cur
 	ag.mu.Unlock()
@@ -369,7 +395,7 @@ func (ag *agent) abort(_ context.Context, _ *actor.Invocation) ([]byte, error) {
 	return json.Marshal(map[string]string{"status": "aborting", "session": r.id})
 }
 
-func (ag *agent) live(facet string) (*pirpc.Client, error) {
+func (ag *Agent) live(facet string) (*pirpc.Client, error) {
 	ag.mu.Lock()
 	r := ag.cur
 	ag.mu.Unlock()
@@ -388,7 +414,7 @@ func (ag *agent) live(facet string) (*pirpc.Client, error) {
 // up as the POST body, wait for settle/abort/deadline, read the
 // session, close pi, push the result, write the last line, PUT the
 // session, free the slot.
-func (ag *agent) execute(rctx context.Context, r *run, req TaskRequest, preamble []byte, hints []string, first io.ReadWriteCloser) {
+func (ag *Agent) execute(rctx context.Context, r *run, req TaskRequest, preamble []byte, hints []string, first io.ReadWriteCloser) {
 	log := ag.log.With("task", r.id)
 	defer func() {
 		ag.mu.Lock()
@@ -564,7 +590,7 @@ type uploader struct {
 // tail (and retries the PUT) once the run is over.
 const uploadGrace = 20 * time.Second
 
-func (ag *agent) uploader(r *run, first io.ReadWriteCloser, preamble []byte, hints []string) *uploader {
+func (ag *Agent) uploader(r *run, first io.ReadWriteCloser, preamble []byte, hints []string) *uploader {
 	var fmu sync.Mutex
 	me, parent := string(ag.a.ID()), ag.parent
 	tr := &http.Transport{

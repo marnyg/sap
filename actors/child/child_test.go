@@ -53,6 +53,8 @@ type driver struct {
 	// runCtx, when set, is child.Run's context instead of the rig's: a
 	// test that ends the child alone (deadline) cancels it.
 	runCtx context.Context
+	// task, when set, wires an agent into the child (runChild).
+	task *child.TaskOptions
 }
 
 func (d *driver) Start(_ context.Context, spec provisioner.StartSpec) (provisioner.Handle, error) {
@@ -80,8 +82,28 @@ func (d *driver) Start(_ context.Context, spec provisioner.StartSpec) (provision
 	if d.runCtx != nil {
 		rctx = d.runCtx
 	}
-	go func() { d.ended <- child.Run(rctx, a, in, d.opts) }()
+	opts, task := d.opts, d.task
+	go func() { d.ended <- runChild(rctx, a, in, opts, task) }()
 	return provisioner.Handle("ctr-" + spec.Lease), nil
+}
+
+// runChild is what cmd/child does: child.Run, with an agent wired in
+// through Options.OnGrants when task is set, shut down once Run has
+// returned.
+func runChild(ctx context.Context, a *actor.Actor, in spawn.Intro, opts child.Options, task *child.TaskOptions) error {
+	if task == nil {
+		return child.Run(ctx, a, in, opts)
+	}
+	ag, err := child.NewAgent(ctx, a, in.Parent, *task, nil)
+	if err != nil {
+		return err
+	}
+	ag.Install()
+	opts.Serves = append([]string{child.FacetPing}, ag.Facets()...)
+	opts.OnGrants = ag.OnGrants
+	err = child.Run(ctx, a, in, opts)
+	ag.Shutdown()
+	return err
 }
 
 // Extend records the provisioner-side call. It runs inside the
@@ -251,6 +273,46 @@ func TestRunLifecycle(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("child did not lapse")
+	}
+}
+
+// TestOnGrants: the seam hears the grants (with the parent's endpoints)
+// once born and again after a renewal, the renewed chain in place.
+func TestOnGrants(t *testing.T) {
+	type call struct {
+		renewExp int64
+		hints    []string
+	}
+	calls := make(chan call, 16)
+	r := setup(t, child.Options{Beat: 20 * time.Millisecond})
+	r.drv.opts.OnGrants = func(grants map[actor.GrantKey][]cert.Cert, hints []string) {
+		chain := grants[actor.GrantKey{Target: r.parent.ID(), Facet: actor.FacetRenew}]
+		var exp int64
+		if len(chain) > 0 {
+			exp = chain[len(chain)-1].Exp
+		}
+		calls <- call{exp, hints}
+	}
+	r.spawn(t, spawn.Spec{Image: image})
+	next := func(what string) call {
+		t.Helper()
+		select {
+		case c := <-calls:
+			return c
+		case <-time.After(5 * time.Second):
+			t.Fatalf("no OnGrants %s", what)
+		}
+		return call{}
+	}
+	born := next("after Born")
+	if born.renewExp == 0 || len(born.hints) == 0 {
+		t.Fatalf("after Born: %+v, want the #renew chain and the parent's endpoints", born)
+	}
+	r.clock.Add(10)
+	for next("after a renewal").renewExp <= born.renewExp { // a beat before the clock moved
+	}
+	if _, err := child.NewAgent(r.ctx, r.parent, r.parent.ID(), child.TaskOptions{}, nil); err == nil {
+		t.Fatal("NewAgent without PiBin and Dial succeeded")
 	}
 }
 

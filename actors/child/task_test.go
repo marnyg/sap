@@ -129,7 +129,7 @@ func fakeMain() {
 	os.Exit(0)
 }
 
-// fakePi points Options.Task at this binary as pi. Env goes through
+// fakePi points the agent's TaskOptions at this binary as pi. Env goes through
 // the process environment (pirpc inherits it); GORACE keeps the
 // re-exec'd binary from sleeping 1 s at exit under -race.
 func fakePi(t *testing.T, hang bool) {
@@ -296,7 +296,7 @@ func agentRig(t *testing.T, hang bool) (*rig, *parentFacet) {
 	fakePi(t, hang)
 	r := setup(t, child.Options{Beat: 50 * time.Millisecond})
 	p := newParentFacet(r)
-	r.drv.opts.Task = child.TaskOptions{PiBin: os.Args[0], Dial: p.dial, KillAfter: 2 * time.Second}
+	r.drv.task = &child.TaskOptions{PiBin: os.Args[0], Dial: p.dial, KillAfter: 2 * time.Second}
 	return r, p
 }
 
@@ -446,8 +446,8 @@ func TestTaskRepoResultIsBranchAndPR(t *testing.T) {
 	forge, bare, api, pr := scratchForge(t)
 
 	ws := t.TempDir()
-	r.drv.opts.Task.Dir = ws
-	r.drv.opts.Task.Forge = child.Forge{URL: api.URL, Token: "tok", CloneBase: forge}
+	r.drv.task.Dir = ws
+	r.drv.task.Forge = child.Forge{URL: api.URL, Token: "tok", CloneBase: forge}
 	b := r.spawn(t, spawn.Spec{Image: image, Outfit: agentOutfit(r)})
 	p.peer = b.ID
 	r.pingUntilUp(t, b.ID)
@@ -517,8 +517,8 @@ func TestTaskRepoAgentCommitsStillPushed(t *testing.T) {
 	forge, bare, api, pr := scratchForge(t)
 
 	ws := t.TempDir()
-	r.drv.opts.Task.Dir = ws
-	r.drv.opts.Task.Forge = child.Forge{URL: api.URL, Token: "tok", CloneBase: forge}
+	r.drv.task.Dir = ws
+	r.drv.task.Forge = child.Forge{URL: api.URL, Token: "tok", CloneBase: forge}
 	b := r.spawn(t, spawn.Spec{Image: image, Outfit: agentOutfit(r)})
 	p.peer = b.ID
 	r.pingUntilUp(t, b.ID)
@@ -570,8 +570,8 @@ func TestTaskBranchContinues(t *testing.T) {
 	r, p := agentRig(t, false)
 	t.Setenv("CHILD_FAKE_COMMIT", "1")
 	forge, bare, api, pr := scratchForge(t)
-	r.drv.opts.Task.Forge = child.Forge{URL: api.URL, Token: "tok", CloneBase: forge}
-	r.drv.opts.Task.Dir = t.TempDir()
+	r.drv.task.Forge = child.Forge{URL: api.URL, Token: "tok", CloneBase: forge}
+	r.drv.task.Dir = t.TempDir()
 	b := r.spawn(t, spawn.Spec{Image: image, Outfit: agentOutfit(r)})
 	p.peer = b.ID
 	r.pingUntilUp(t, b.ID)
@@ -767,8 +767,8 @@ func TestTaskSecondRefusedThenAbort(t *testing.T) {
 
 // TestTaskDeadlineEndsUpload: the child's context ending (SIGTERM,
 // the platform) closes pi's stdin and the POST body cleanly — the
-// parent still gets fake_eof and child_settled — and Run returns only
-// once that is done.
+// parent still gets fake_eof and child_settled — and the agent's
+// Shutdown, after Run, returns only once that is done.
 func TestTaskDeadlineEndsUpload(t *testing.T) {
 	r, p := agentRig(t, true)
 	rctx, rcancel := context.WithCancel(r.ctx)
@@ -790,11 +790,11 @@ func TestTaskDeadlineEndsUpload(t *testing.T) {
 			t.Fatalf("Run: %v", err)
 		}
 	case <-time.After(10 * time.Second):
-		t.Fatal("Run did not return")
+		t.Fatal("Run (and the agent's Shutdown) did not return")
 	}
 	s, ok := p.settled(id)
 	if !ok {
-		t.Fatalf("Run returned before the stream closed: %v", p.types(id))
+		t.Fatalf("Run + Shutdown returned before the stream closed: %v", p.types(id))
 	}
 	if s.Status != "aborted" || s.Reason != "deadline" {
 		t.Fatalf("settled %+v", s)
