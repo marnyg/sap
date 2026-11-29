@@ -42,8 +42,8 @@
 // -prompt the parent is also the child's event sink. It binds the
 // agent-events stream facet (child.FacetAgentEvents), outfits the kit
 // with one invoke grant on it (held as its own consent, so the child's
-// one-link chain roots), admits each connection with cert.VerifyChain
-// over the preamble's chain, serves it with facethttp: every line of
+// one-link chain roots), admits each connection with actor.AdmitStream
+// (chain-on-connect over the preamble), serves it with facethttp: every line of
 // `POST /events/<task-id>` goes to stdout as `event <child-id> <line>`,
 // `PUT /session/<task-id>` lands in -session-dir. After #ping it sends
 // one #task {prompt, repo, ref} and logs the ack; the outcome is the
@@ -329,7 +329,7 @@ func outfit(a *actor.Actor, sp *spawn.Spawner) func(cert.ActorID, int64) (spawn.
 }
 
 // sink terminates the agent-events facet: the accept loop decides each
-// connection (VerifyChain over the preamble, the protocol's own rule),
+// connection (AdmitStream over the preamble, the protocol's own rule),
 // the handler prints events and keeps sessions.
 type sink struct {
 	a     *actor.Actor
@@ -413,26 +413,20 @@ func (s *sink) accept(ctx context.Context, ep *irohtransport.Endpoint, ln *facet
 }
 
 // handleConn is config-server's handleFacetConn shape with the
-// protocol's own admission: the preamble's chain verified under this
-// actor's consents for invoke on agent-events, signed by the QUIC
-// peer; verified certs feed the clock mark either way.
+// protocol's own admission: chain-on-connect, (*actor.Actor).AdmitStream
+// on agent-events signed by the QUIC peer (ADR-0013 step 1, sap-5m0).
 func (s *sink) handleConn(ctx context.Context, c *irohtransport.Conn, ln *facethttp.Listener) {
 	defer c.Close()
 	pre, err := c.Preamble(ctx)
 	if err != nil {
 		return
 	}
-	chain, speakAs, err := child.DecodePreamble(pre)
-	if err != nil {
-		slog.Warn("parent: agent-events: malformed preamble", "peer", c.Peer(), "err", err)
-		_ = c.Refuse(ctx, "malformed preamble")
-		return
-	}
-	consents, held := s.a.Authority()
-	rcv := cert.Receiver{ID: s.a.ID(), Consents: consents, SpeakAs: held}
-	_, verified, err := cert.VerifyChain(rcv, cert.VerbInvoke, chain, speakAs, c.Peer(), child.FacetAgentEvents, s.a.Now())
-	s.a.Observe(verified)
-	if err != nil {
+	if err := s.a.AdmitStream(c.Peer(), child.FacetAgentEvents, pre); err != nil {
+		if errors.Is(err, actor.ErrPreamble) {
+			slog.Warn("parent: agent-events: malformed preamble", "peer", c.Peer(), "err", err)
+			_ = c.Refuse(ctx, "malformed preamble")
+			return
+		}
 		slog.Warn("parent: agent-events: refused", "peer", c.Peer(), "err", err)
 		_ = c.Refuse(ctx, "not authorized")
 		return

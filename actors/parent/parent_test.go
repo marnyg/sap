@@ -385,7 +385,7 @@ func (r *rig) dial(ctx context.Context, _ cert.ActorID, _ []string, preamble []b
 	// child per session and learns it from the driver.
 	var peer cert.ActorID
 	var chain []cert.Cert
-	if c, _, err := child.DecodePreamble(preamble); err == nil {
+	if c, _, err := actor.DecodePreamble(preamble); err == nil {
 		chain = c
 	}
 	if len(chain) > 0 {

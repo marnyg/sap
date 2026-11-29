@@ -44,7 +44,7 @@ let
       # source tree. Caveats (git add first; FOD drift after touching
       # protocol/*.go or iroh-go/iroh/*.go; recompute recipe): see the
       # canonical vendorHash note on config-server-bin in flake.nix.
-      vendorHash = "sha256-UB24V5VmMUnA7apiY49sGVzHeEAARJAXamb+dZuc1iU=";
+      vendorHash = "sha256-gNSSov8P1eFNCjnULAKBqF/Tcpr53Yxiq5FEKcfmA2o=";
       env.CGO_ENABLED = 1;
       env.CGO_LDFLAGS = irohGo'.cgoLdflags;
       nativeBuildInputs = [ irohGo'.iroh-relay ];

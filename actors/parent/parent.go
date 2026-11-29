@@ -443,22 +443,12 @@ func (p *Parent) outfit(c cert.ActorID, now int64) (spawn.Kit, error) {
 // ---- the agent-events facet -------------------------------------------------
 
 // Admit decides one agent-events connection from peer by its preamble:
-// the chain verified under this actor's consents for invoke on
-// agent-events, signed by the QUIC peer. Verified certs feed the clock
-// mark either way. nil means admit.
+// chain-on-connect as the protocol defines it, (*actor.Actor).AdmitStream
+// on FacetAgentEvents — consents, speak-as and pins, verified certs fed
+// to the clock mark either way (ADR-0013 step 1, sap-5m0). nil means
+// admit; errors wrap actor.ErrPreamble or actor.ErrNotAuthorized.
 func (p *Parent) Admit(peer cert.ActorID, preamble []byte) error {
-	chain, speakAs, err := child.DecodePreamble(preamble)
-	if err != nil {
-		return fmt.Errorf("malformed preamble: %w", err)
-	}
-	consents, held := p.a.Authority()
-	rcv := cert.Receiver{ID: p.a.ID(), Consents: consents, SpeakAs: held}
-	_, verified, err := cert.VerifyChain(rcv, cert.VerbInvoke, chain, speakAs, peer, child.FacetAgentEvents, p.a.Now())
-	p.a.Observe(verified)
-	if err != nil {
-		return fmt.Errorf("not authorized: %w", err)
-	}
-	return nil
+	return p.a.AdmitStream(peer, child.FacetAgentEvents, preamble)
 }
 
 // Handler serves the facet over an admitted connection (facethttp):
