@@ -3,9 +3,11 @@
 #   protocol/        the protocol, C-free (certs, envelopes, the actor runtime)
 #   iroh-go/         the in-house iroh binding (iroh-ffi → uniffi-bindgen-go)
 #   iroh-transport/  the protocol's Transport over iroh
-#   actors/          drivers, the child, the parent, the relay gate, the
-#                    binaries (behind build tag iroh) and the images
+#   actors/          drivers, the generic child, the relay gate, the
+#                    binaries (behind build tag iroh) and the sap-actors image
 #   actors/net/      the protocol network's fly app (lighthouse + gated relay)
+#   agent/           the agent product, its own module on sap's exported
+#                    packages (ADR-0013): parent, agent child, images
 #
 # Consumers (talos-config's hub is one) take this flake as an input for
 # the native pieces — iroh-ffi-static to link iroh-go against, the
@@ -18,7 +20,10 @@
 #   nix build .#iroh-transport       its suite against a local relay, -race
 #   nix build .#actors-bin           the binaries; checkPhase = the tagged suite
 #   nix build .#actors-image         ghcr.io/marnyg/sap-actors      (actors/build.sh)
-#   nix build .#sandbox-agent-image  ghcr.io/marnyg/sandbox-agent   (actors/sandbox/build.sh)
+#   nix build .#agent-bin            the agent's binaries; checkPhase = its tagged suite
+#   nix build .#agent-child-image    ghcr.io/marnyg/agent-child     (agent/sandbox/build.sh)
+#   nix build .#agent-parent-image   ghcr.io/marnyg/agent-parent    (agent/build.sh)
+#   nix build .#sandbox-agent-image  alias of agent-child-image (the pre-ADR-0013 attr)
 #   nix build .#net-image            registry.fly.io/marnyg-sap-net (actors/net/deploy.sh)
 #   nix run   .#iroh-go-regen        regenerate iroh-go/iroh after a pin bump
 {
@@ -26,7 +31,7 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    # pi-coding-agent for the sandbox agent image: rides its own lock
+    # pi-coding-agent for the agent-child image: rides its own lock
     # entry so bumping pi does not drag every Go/Rust build along.
     nixpkgs-pi.url = "github:nixos/nixpkgs/nixos-unstable";
     nix2container.url = "github:nlewo/nix2container";
@@ -45,6 +50,7 @@
           irohGo = import ./iroh-go/nix { inherit pkgs lib self; };
           irohTransport = import ./iroh-transport/nix { inherit pkgs lib self; };
           actors = import ./actors/nix { inherit pkgs lib self; };
+          agent = import ./agent/nix { inherit pkgs lib self; };
           n2c = nix2container.packages.${system}.nix2container;
           protocolTests = pkgs.buildGo126Module {
             pname = "sap-protocol-tests";
@@ -73,9 +79,11 @@
           uniffi-bindgen-go = irohGo.uniffi-bindgen-go;
           iroh-transport = irohTransport.tests;
           actors-bin = actors.bin;
+          agent-bin = agent.bin;
         } // lib.optionalAttrs pkgs.stdenv.isLinux {
           iroh-transport-static = irohTransport.static;
           actors-static = actors.static;
+          agent-static = agent.static;
           # For a consumer's fully static (musl) build — the talos hub's
           # fly image: libiroh_ffi for musl, and the relay it ships as a
           # child, both from the same pin as the binding.
@@ -92,12 +100,20 @@
             actors = actors.static;
             irohRelay = actors.irohRelayStatic;
           };
-          sandbox-agent-image = import ./actors/sandbox/image.nix {
+          agent-child-image = import ./agent/sandbox/image.nix {
             inherit pkgs lib self;
             nix2container = n2c;
             pi = nixpkgs-pi.legacyPackages.${system}.pi-coding-agent;
-            actors = actors.static;
+            agent = agent.static;
           };
+          agent-parent-image = import ./agent/image.nix {
+            inherit pkgs lib self;
+            nix2container = n2c;
+            agent = agent.static;
+          };
+          # The pre-ADR-0013 name, so a consumer pinned to it still
+          # evaluates; drop once talos-config moves (talos-config-oke7).
+          sandbox-agent-image = self.packages.${system}.agent-child-image;
         });
 
       apps = forAll (system: pkgs:

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Build the sandbox agent image (actors/sandbox/image.nix, x86_64-linux)
-# and push it to ghcr.io/marnyg/sandbox-agent:<rev> — scripts/ghcr-push.sh
-# does the work.
+# Build the agent-child image (agent/sandbox/image.nix, x86_64-linux;
+# was sandbox-agent before ADR-0013) and push it to
+# ghcr.io/marnyg/agent-child:<rev> — scripts/ghcr-push.sh does the work.
 #
-#   HUB_BUILDER=mar@nixos actors/sandbox/build.sh   # build + push on the box
-#   actors/sandbox/build.sh                          # on a linux host
+#   HUB_BUILDER=mar@nixos agent/sandbox/build.sh   # build + push on the box
+#   agent/sandbox/build.sh                          # on a linux host
 #
 # Where it runs is a consumer's business: today talos-config's cluster
 # (its k8s/apps/sandbox, sap-provisioner, sap-parent), where the digest
@@ -15,8 +15,8 @@
 # one per file. The package must be public for the nodes to pull it
 # (no pull secret in the Job).
 set -euo pipefail
-repo=marnyg/sandbox-agent
-out=$("$(git rev-parse --show-toplevel)/scripts/ghcr-push.sh" .#packages.x86_64-linux.sandbox-agent-image "$repo" | tee /dev/stderr)
+repo=marnyg/agent-child
+out=$("$(git rev-parse --show-toplevel)/scripts/ghcr-push.sh" .#packages.x86_64-linux.agent-child-image "$repo" | tee /dev/stderr)
 
 # ghcr-push.sh ends with `image: ghcr.io/<repo>@sha256:…`; the three
 # pins are that one string (no tag: all three must be byte-identical).
