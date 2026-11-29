@@ -23,7 +23,6 @@
 #   nix build .#agent-bin            the agent's binaries; checkPhase = its tagged suite
 #   nix build .#agent-child-image    ghcr.io/marnyg/agent-child     (agent/sandbox/build.sh)
 #   nix build .#agent-parent-image   ghcr.io/marnyg/agent-parent    (agent/build.sh)
-#   nix build .#sandbox-agent-image  alias of agent-child-image (the pre-ADR-0013 attr)
 #   nix build .#net-image            registry.fly.io/marnyg-sap-net (actors/net/deploy.sh)
 #   nix run   .#iroh-go-regen        regenerate iroh-go/iroh after a pin bump
 {
@@ -111,9 +110,6 @@
             nix2container = n2c;
             agent = agent.static;
           };
-          # The pre-ADR-0013 name, so a consumer pinned to it still
-          # evaluates; drop once talos-config moves (talos-config-oke7).
-          sandbox-agent-image = self.packages.${system}.agent-child-image;
         });
 
       apps = forAll (system: pkgs:

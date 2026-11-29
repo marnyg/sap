@@ -14,7 +14,8 @@
      Provenance: entries moved 2026-11-29 (protocol ADR-0013, agent
      ADR-0001) from talos-config:docs/desired-state/domain-model.md
      (Parent → Agent backend, Session, Workspace, Project, Goal, Flow,
-     Persona, Task) and from the protocol's model (Uploader). Bead and
+     Persona, Task; Transition and Attempt followed 2026-11-29,
+     sap-paa) and from the protocol's model (Uploader). Bead and
      ADR ids in _(…)_ notes without a repo prefix are talos-config's
      unless marked `sap-`. -->
 
@@ -201,6 +202,26 @@ classDiagram
   whose run filed it as a follow-up). A task sits in exactly one state
   of its project's flow version; an agent state holds at most one live
   session per attempt (`sessions.task` links them, one row per
-  attempt). Moves only by **transition** _(the task layer's single
-  operation, and **Attempt**, its retry unit, are still defined in
-  [talos-config's glossary](https://github.com/marnyg/talos-config/blob/main/docs/desired-state/domain-model.md))_.
+  attempt). Moves only by **transition**.
+- **Transition** — the task layer's single operation: `{to, note,
+  set{title, goal, why, repo, ref}, children[], followups[], artifact}`,
+  asked for by the agent (a fenced ```transition block in its last
+  message), by a person (the API, in a human state or an agent state
+  with no live session), or by the backend itself (a children state
+  whose children all ended; giving up). Validated against the state's
+  exits and the project's goals, applied in one transaction with the
+  children (at `leaf`) and follow-ups (at `initial`) it files, logged
+  to `task_log` with the actor (`wallet`, `session:<id>`, `parent`) and
+  artifact. A move resets `retries` and clears `session`.
+- **Attempt** — one session at an agent state. A run that settles
+  without a block, with a bad block, failed or lost **counts a retry**;
+  the next attempt waits out a **backoff** (`Backoff`, doubling per
+  failure, capped; the beat's `reconcileTasks` is the retry clock, due
+  from the failure's `updated`) and its prompt carries the previous
+  failure. After `Retries` more attempts the task is **parked** in
+  `stuck` by the backend with the reason. A run whose model call the
+  provider refused is reported as `model error: …`; a refusal no retry
+  can change (401–404, billing, authentication) parks at once without
+  spending attempts (added 2026-10-19 after the first live run met
+  OpenRouter `402`). An aborted run parks at once. (`kmlg`: the framer
+  has not yet answered live.)
