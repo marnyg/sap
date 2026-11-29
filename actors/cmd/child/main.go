@@ -60,7 +60,7 @@ import (
 	"time"
 
 	"github.com/marnyg/sap/actors/child"
-	"github.com/marnyg/sap/actors/cmd/internal/boot"
+	"github.com/marnyg/sap/actors/boot"
 	"github.com/marnyg/sap/actors/driver"
 	"github.com/marnyg/sap/actors/relaygate"
 	irohtransport "github.com/marnyg/sap/iroh-transport"

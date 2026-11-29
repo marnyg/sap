@@ -57,7 +57,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/marnyg/sap/actors/cmd/internal/boot"
+	"github.com/marnyg/sap/actors/boot"
 	"github.com/marnyg/sap/actors/driver/docker"
 	"github.com/marnyg/sap/actors/driver/k8s"
 	"github.com/marnyg/sap/protocol/cert"

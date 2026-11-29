@@ -72,7 +72,7 @@ import (
 	"time"
 
 	"github.com/marnyg/sap/actors/child"
-	"github.com/marnyg/sap/actors/cmd/internal/boot"
+	"github.com/marnyg/sap/actors/boot"
 	irohtransport "github.com/marnyg/sap/iroh-transport"
 	"github.com/marnyg/sap/protocol/actor"
 	"github.com/marnyg/sap/protocol/cert"

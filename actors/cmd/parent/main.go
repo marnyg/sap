@@ -46,7 +46,7 @@ import (
 	"time"
 
 	"github.com/marnyg/sap/actors/child"
-	"github.com/marnyg/sap/actors/cmd/internal/boot"
+	"github.com/marnyg/sap/actors/boot"
 	"github.com/marnyg/sap/actors/keyfile"
 	"github.com/marnyg/sap/actors/parent"
 	irohtransport "github.com/marnyg/sap/iroh-transport"
