@@ -56,7 +56,8 @@
             version = "0.1.0";
             src = lib.fileset.toSource {
               root = ./protocol;
-              fileset = lib.fileset.unions [ ./protocol/go.mod ./protocol/go.sum (lib.fileset.fileFilter (f: f.hasExt "go") ./protocol) ];
+              # testdata: the conformance vectors (protocol/conformance).
+              fileset = lib.fileset.unions [ ./protocol/go.mod ./protocol/go.sum ./protocol/testdata (lib.fileset.fileFilter (f: f.hasExt "go") ./protocol) ];
             };
             vendorHash = "sha256-eF7b31MjzPZf836NCpG55Gz3R3+z4JToYLce31iMt/8=";
             env.CGO_ENABLED = 1;

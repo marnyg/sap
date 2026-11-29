@@ -10,6 +10,10 @@ extraction (2026-11-28, talos-config ADR-0052) this is the repo's
   domain model. Written independently of talos, fly, nebula, or
   Kubernetes: nothing here may name a specific deployment. The north
   star an agent reads before touching `protocol/` code.
+- **`spec/`** — the protocol's **normative definition** (invariant
+  14): wire formats, verification rules, mandated facets, transport
+  bindings, with conformance vectors in `protocol/testdata/vectors/`.
+  States *what*; the why stays in `desired-state/` and the ADRs.
 - **`technical/adrs/`** — decisions scoped to the protocol itself.
   Protocol ADRs start at **0001** in this scope. The protocol's
   *founding* decisions are root ADRs **0017** (authority as
