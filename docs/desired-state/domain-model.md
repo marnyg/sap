@@ -298,9 +298,15 @@ protocol scope must never contradict these entries.
   — how a stream facet between two actors is admitted: the caller's
   first bytes are a preamble `{chain, speak_as}` (each cert in wire
   form), and the receiver runs the **same rule an inbound envelope
-  gets** — `VerifyChain(invoke, chain, speakAs, signer = QUIC peer,
-  facet = the ALPN's facet, now)` over its own held consents — then
+  gets** — `VerifyChain(Verbs[facet] (invoke by default), chain,
+  speakAs, signer = QUIC peer, facet = the ALPN's facet, now)` over
+  its own held consents, speak-as **and pins** (ADR-0011) — then
   feeds the verified set to its low-water mark and admits or refuses.
+  _(One implementation since 2026-11-29, `sap-5m0`: the bundle is
+  `actor.Preamble`/`EncodePreamble`/`DecodePreamble` and the rule
+  `(*actor.Actor).AdmitStream(peer, facet, preamble)`; callers map
+  `actor.ErrPreamble`/`ErrNotAuthorized` to refuse reasons. The two
+  earlier copies had dropped the pins. Wire spec pending, `sap-m80`.)_
   Identity past the facet is the key alone. The talos layer's
   `Authorize` (member cert, groups, blocklist — "bundle on connect",
   root ADR-0017) is a deployment's policy on top of this rule, not the

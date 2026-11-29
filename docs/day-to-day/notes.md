@@ -3,19 +3,23 @@
 <!-- "Weather, not climate" for the protocol scope. Each entry
      `YYYY-MM-DD — <note>`. Deployment weather lives in the root notes. -->
 
-- 2026-11-29 — **`TestTaskSplitsIntoChildren` (actors/parent) flakes
-  under concurrent load** (1/12 beside a nix build and the race suite;
-  0/40 alone): it asserts `kids[0].Why` after the child task may
-  already have run and been rewritten by the fake agent. Not a
-  regression; re-run before suspecting a change.
-- 2026-11-29 — **A rejected agent-events POST stalls instead of
-  failing**: `sessionFor`'s `http.Error` on an open chunked POST makes
-  net/http drain the body before writing the 403, and the child keeps
-  the POST open — both wait until the uploader's grace. Surfaced by
-  the `SetRun` race (fixed `46c20ea`); the drain behaviour remains.
-- 2026-11-29 — **Stream admission ignores pins until `sap-5m0`**
-  (`parent.Admit`, `cmd/spawn`); harmless while the parent pins nothing
-  a child presents.
+- 2026-11-29 — **`TestTaskRunsThroughFlow` (agent/parent) flakes ~1–2%**
+  ("timeout waiting for session live"), on the pre-swarm tree too
+  (1/70 baseline vs 2/75 after). Re-run before suspecting a change.
+- 2026-11-29 — **A relative `replace` puts the replaced module's source in
+  the vendor FOD**: any change under `protocol/` moves the vendorHash of
+  iroh-transport, actors and agent; any change under `actors/` moves
+  agent's. A cached FOD hides it — the build fails with `undefined: …`,
+  not a hash mismatch. Recipe: `nix build .#<attr>.goModules --no-link
+  --rebuild`, paste the `got:` hash. `pre-push` checks it.
+- 2026-11-29 — **Interim between ADR-0013 steps 3 and 5**: `agent-child`
+  still carries the talos batch/tmux entrypoint modes, and
+  `sandbox-agent-image` is an alias of `agent-child-image`; images are
+  renamed (`ghcr.io/marnyg/agent-child`, `agent-parent`; the parent
+  left `sap-actors`) but talos-config still pins the old names until
+  `talos-config-oke7`. Don't deploy a new `sap-actors` digest as the
+  parent.
+
 - 2026-10-15 — **`authorize.qnt` depth-2 verify is ~305–342 s** since
   the pin draw (was ~173–233 s); CI's nightly `check.sh verify` has no
   hard timeout but a local run needs patience. A second verify line
