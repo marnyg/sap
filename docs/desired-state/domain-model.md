@@ -839,7 +839,10 @@ whose deployment-free form differs from the talos wording. Source:
   `#task` reply is an **ack** `{started, session}` — handlers run
   inline in the receiver's mailbox loop, so a reply cannot wait on the
   run — and the outcome is the stream's last line, `child_settled
-  {status, events, session}`. `#steer` and `#abort` are ordinary actor
+  {status, events, session}`. The child dials the agent-events facet
+  *before* that ack (bounded, `sap-7vu`, 2026-11-29): a parent it
+  cannot stream to hears a refused `#task` with the reason, never a
+  started session no line would reach. `#steer` and `#abort` are ordinary actor
   facets on the child, consented to the parent at Born beside `#ping`.
   Deadline, lapse or `#abort` ⇒ read the session, close pi's stdin,
   drain, last line, PUT; `child.Run` waits (bounded) before exiting.

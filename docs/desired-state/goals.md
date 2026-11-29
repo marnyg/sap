@@ -63,6 +63,13 @@ identity+wallet, and permissionless compute markets. Hierarchies
   strictly on the money path and never block messaging, key rotation,
   or rendezvous.
 
+- **An open protocol.** Implementable in any language from its written
+  definition — wire formats, mandated facet payloads, verification
+  rules, transport bindings and conformance vectors — so anyone can
+  build an actor, a provider or a consumer that interoperates without
+  reading the reference implementation (invariant 14; `sap-m80`).
+  Applications, the agent included, are built from public seams only.
+
 - **Spawning as funded enrollment.** A parent spawns a child by paying
   for a lease, injecting a one-time intro nonce; the child mints its
   identity and exchanges the nonce for real certs. Supervision trees

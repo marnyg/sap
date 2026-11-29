@@ -5,108 +5,46 @@
 
 ## Last session
 
-2026-11-28 — **this repo exists**: extracted from talos-config with its
-history (talos ADR-0052). Module paths are `github.com/marnyg/sap/*`,
-all four tagged `v0.1.0`; talos-config's hub consumes `protocol`,
-`iroh-transport` and `iroh-go` by tag and this flake for the native
-pieces. The open protocol issues came along as `sap-*` beads (each
-names its talos-config original). Hosted on Forgejo (origin) with a
-push mirror to GitHub, created through the cluster with talos-config's
-`k8s/apps/forgejo/migrate-from-github.sh`. Same day
-before the move: the relay gate (ADR-0012) built and deployed on the
-protocol network (`actors/net`, fly app `marnyg-sap-net`), the sap
-plane moved onto it, the first child born through the gate.
+2026-11-29 — first session in the extracted repo.
 
-Before that (in talos-config): 2026-11-28 — **relay admission (`qx5c`, ADR-0012 Accepted)**: a
-relay's gate is a receiver; member / child / newborn are three `relay`
-chains today's verifier folds (`TestRelayAdmissionShapes`,
-`protocol/cert`) — no new verb, caveat or rule. **`protocol/spawn`
-(`bpha`)**: `Spawner.Relay` names the gated relay; set, the intro
-carries a relay birth link (`Intro.Relay`, the birth consent's shape
-and window on the relay verb, checked by `CheckIntro`) and the kit a
-`P→C relay` chain with the `#renew` chain's lifetime, renewed on the
-ordinary beat; `Born` refuses a kit without it (`ErrNoRelayChain`).
-Unset, intro and kit are byte-identical to before. `FacetRelay` lives
-in `spawn`. The gate itself is `actors/relaygate` (root handoff).
-
-Before that, 2026-10-19 — **the durable pin copy (`d0o0`, talos consumer side)**:
-`talos/pins/<scheme>-<address>.json` `{address, policy0, rotations}`
-read by `config-server/policy.LoadPins` at hub construction and on
-every served git tip; `FoldRotations` is now one function for hub and
-node; a reload that un-admits the held speak-as issuer re-seals the
-hub (`issuer.Seal`). No protocol change; ADR-0011's consumer-wiring
-paragraph names the file. Closes the "persistence" thread below once
-deployed on hub `3267876` the same day; `d0o0` closed, **ADR-0010/0011
-Accepted**.
-
-Before that, 2026-10-18 — `djdl` (swarm worker `q-pin-laws`, `49e7f62`):
-`authorize.qnt`'s `res`/`chainRes` are the PINNED receiver; the five
-"consented sovereign vouches for key" laws carry a raw `pinnedAs(w, k)`
-edge (`consentedKey(k)` for speak-as issuers); three negative bridge
-laws dropped as redundant, `invTrivialPinsPreserveVerdicts` keeps an
-explicit `resNoPins`, `invNewRootAdmittedViaPin` stays. 12-mutant
-table all killed. `resolve` lost its no-pin ITE branch (same
-semantics): depth-2 `invAll` 409 → 333 s wall — still over the 300 s
-budget (nightly tier). ADR-0011's "pre-d0o0 laws quantify the unpinned
-receiver" Open bullet is closed; rule 3 aud-binding (`l3on`) is not.
-
-Before that, 2026-10-17 — `7w5` (swarm worker `f-actor-silent`, `744cc9f`):
-`Actor.serve` closes the stream unanswered on a failed envelope
-signature, like undecodable bytes; wrong-target/postage rejects still
-sign. The test asserts no Signer call. Domain-model Mailbox entry
-updated. Open: `rejectStatus` still maps `envelope.ErrSig → bad-sig`
-from the loop (really a chain-signature failure → `unauthorized`?);
-`fh2y` (drop the other pre-mailbox rejects too) unchanged.
-
-Before that, 2026-10-15 — **receiver-held pins wired into authorization (`d0o0`,
-ADR-0011 Proposed)**, swarm of three (`c5705eb` ADR, `0870a68`
-`authorize.qnt`, `3388cac` code), gates re-run by the orchestrator.
-
-- **Rule**: `Receiver{ID, Consents, SpeakAs, Pins}`; issuer resolution
-  gains a hop that is **subtractive for pinned addresses** —
-  `(ks \ pinned) ∪ {p.Address | ∃k ∈ ks: p.Admits(k)}`. A pinned
-  identity is reachable only through its pin; a trivial pin changes
-  no verdict. **FINDING** (`d-pin-adr` → `authorize.qnt` mutant p1):
-  the additive first cut let the old EOA key keep resolving to itself
-  (identity address == epoch-0 key) and match the consent.
-- **Model**: five pin laws, mutation-tested; `res` stayed the unpinned
-  receiver and `resPin` the pinned one, with bridge laws — superseded
-  2026-10-18 (`djdl`, above: `res` is pinned).
-  Depth-2 verify of `invAll` is now ~305–342 s (over the 300 s budget;
-  accepted — nightly tier; the regression is in pre-existing chain
-  laws from the extra `OWNER1_NEW` draw). `invTrivialPinsPreserveVerdicts`
-  has its own verify line.
-- **Code**: `cert.resolve` ported 1:1; `sovereign.ViaPin`;
-  `envelope.Receiver.Pins`; `actor.HoldPins`/`Pins()`; hub pins per
-  admin address + `unsealIssuer` via admitted roots; member pin per
-  Kit identity, `#bundle.rotations` folded copy-on-write; rule 3 (aud
-  binding) deliberately not pin-aware.
+- Gates green on the extracted tree (go test protocol/actors, both nix
+  builds, quint run). `sap-ml5` closed (board refresh verified live).
+- **`sap-7vu` fixed** (`46c20ea`): `#task` dials the parent's
+  agent-events facet before the ack, so an unreachable parent fails the
+  session with the reason instead of leaving it running. The earlier
+  dial widened a pre-existing race — the first events POST can beat
+  the ack — and `Store.SetRun`'s check-then-write made the loser 403
+  the stream; `SetRun` is one statement now.
+- **Grill-design on the agent product split** (spike `sap-y7y`,
+  closed): ADR-0013 Proposed (`8600bc0`) — `agent` module
+  `github.com/marnyg/sap/agent` with its own tags, `Options.OnGrants`
+  seam in the generic child, chain-on-connect's bundle +
+  `(*Actor).AdmitStream` (with pins) in `protocol/actor`, `cmd/spawn`
+  keeps the protocol instrument, `agent/docs` scope. **Invariant 14**:
+  the protocol is its written definition.
 
 ## Loose threads
 
-- Open from ADR-0011: rule 3 not pin-aware (a root presenting a
-  consent-only chain itself); pre-d0o0 laws quantify the unpinned
-  receiver (follow-up: restate with a raw pin edge, make `res` pinned).
-- `unsealIssuer` returns the admitting KEY's address, not the identity;
-  the ce8 master-wallet pairing reads it — check when a real rotation
-  exists.
-- Persistence: hub pins come from `talos/pins/` (2026-10-19); member
-  pins still survive only via the persisted bundle's `rotations` —
-  fine while the hub's copy is durable, since every beat re-feeds it.
-- Still open: `kckm`, `lm2a`, `fh2y`; chain-on-connect ADR question;
-  `whxz`, `e7ru`.
-- `w0ur` (2026-11-28): `rootedPrincipals` roots caller links only
-  under an `invoke` consent, so `publish` and `relay` chain links do
-  not feed the clock mark — invariant 9's letter says they should.
-  Model first (`authorize.qnt`), then `rootCerts`; sibling of `s8n`.
-- ADR-0012's undecided four: a signed id claim, a stranger door at
-  the relay, a child delegating relay access onward, a byte limit.
+- **Live bug `sap-5m0`**: `parent.Admit` and `cmd/spawn` verify the
+  agent-events preamble without `Pins` — a stream facet judges a
+  pinned identity by pre-ADR-0011 resolution. Step 1 of ADR-0013.
+- Wire spec + conformance vectors don't exist (`sap-m80`); invariant
+  14 is stated, not yet met.
+- `sap-b33.1` (repo picker) awaits the owner's browser check.
+- After-ack upload loss is still detected only by `Abort` ("no task is
+  running"); a parent-side `#status` poll would close it (noted on
+  `sap-7vu`, not filed).
+- Older protocol threads are beads: `sap-7t9` (ADR-0011 edges),
+  `sap-d05` (rotation edges), `sap-l6h` (`w0ur`, clock mark on
+  publish/relay links), `sap-d0z`; ADR-0012's four undecided items.
+- talos side of the split: `talos-config-oke7` (after `sap-nm5` +
+  `sap-nf7`).
 
 ## Suggested next steps
 
+- `sap-5m0` → `sap-7kr` → `sap-nm5` → `sap-nf7` (ADR-0013 steps 1–4,
+  each releasable; `sap-i14` unblocks after step 4). Accept ADR-0013
+  when step 3 lands.
 - A rotation has never run live: a CLI that assembles k guardian certs
-  into `talos/pins/` (via `policy.EncodePin`) is the next concrete step
-  before `l3on`'s unsealIssuer thread can be checked.
-- Restate the five "consented sovereign vouches for key" laws
-  pin-aware (`authorize.qnt`), re-measure verify.
-- EIP-712 + seed decoupling as one decision superseding `ce8` (`4mg`).
+  into `talos/pins/` before `sap-7t9`'s unsealIssuer thread can be
+  checked.
