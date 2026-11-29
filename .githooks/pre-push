@@ -5,17 +5,41 @@
 # only goes red after the push. Realise, then --rebuild to compare.
 # SKIP_VENDOR_HASH=1 git push bypasses it.
 #
+# Also refuses, always (no bypass), a push where a non-agent go.mod —
+# protocol, iroh-go, iroh-transport, actors — names marnyg/sap/agent:
+# the dependency rule of ADR-0013 (sap never imports the agent; the
+# agent builds from sap's exported packages only).
+#
 #   git config core.hooksPath .githooks   # once per clone
 set -euo pipefail
 repo=$(git rev-parse --show-toplevel)
 refs=$(cat)
+
+# The dependency rule (ADR-0013), at every pushed tip.
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  [ -z "$local_sha" ] && continue
+  [ "$local_sha" = "0000000000000000000000000000000000000000" ] && continue
+  for m in protocol iroh-go iroh-transport actors; do
+    if git -C "$repo" show "$local_sha:$m/go.mod" 2>/dev/null | grep -nE 'marnyg/sap/agent([/ @]|$)' >&2; then
+      echo "pre-push: $m/go.mod at ${local_sha:0:7} names github.com/marnyg/sap/agent — refused." >&2
+      echo "pre-push: sap's modules never import the agent module (ADR-0013's dependency rule, AGENTS.md)." >&2
+      exit 1
+    fi
+  done
+done <<EOF1
+$refs
+EOF1
+
 [ "${SKIP_VENDOR_HASH:-0}" = "1" ] && exit 0
 
+# agent/ replaces actors/, protocol/ and iroh-* by relative path, so
+# their sources are in its vendor FOD: a change to any moves agent-bin.
 attrs_for() {
   case "$1" in
-    protocol/*)                 echo "protocol-tests iroh-transport actors-bin" ;;
-    iroh-transport/*|iroh-go/*) echo "iroh-transport actors-bin" ;;
-    actors/*)                   echo "actors-bin" ;;
+    protocol/*)                 echo "protocol-tests iroh-transport actors-bin agent-bin" ;;
+    iroh-transport/*|iroh-go/*) echo "iroh-transport actors-bin agent-bin" ;;
+    actors/*)                   echo "actors-bin agent-bin" ;;
+    agent/*)                    echo "agent-bin" ;;
   esac
 }
 
@@ -32,6 +56,7 @@ while read -r local_ref local_sha _remote_ref remote_sha; do
   # shellcheck disable=SC2086
   files=$(git -C "$repo" diff --name-only $range -- \
     'protocol/*.go' 'protocol/**/*.go' 'iroh-transport/*.go' 'iroh-transport/**/*.go' 'iroh-go/iroh' \
+    'actors/*.go' 'actors/**/*.go' \
     '*/go.mod' '*/go.sum' '*/nix/default.nix' flake.nix 2>/dev/null || true)
   [ -z "$files" ] && continue
   pushed="$pushed$local_ref $local_sha
