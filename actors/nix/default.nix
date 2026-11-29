@@ -40,7 +40,7 @@ let
       # (git add first; FOD drift after touching a replaced tree; the
       # two-step --rebuild check). The pre-push hook and CI's vendor-hash
       # job cover this module too.
-      vendorHash = "sha256-QYqwPos1jxrBjFBFZ6zqcUep2npjx10FaMlu5juy/ZY=";
+      vendorHash = "sha256-ZWphf5lxn5r3GjeQyQ9terCPfl5Ju9JFE/uhReJdZjg=";
       tags = [ "iroh" ];
       env.CGO_ENABLED = 1;
       env.CGO_LDFLAGS = irohGo'.cgoLdflags;

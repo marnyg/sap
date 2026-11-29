@@ -58,7 +58,7 @@ const (
 )
 
 // Dialer opens one stream to parent's FacetAgentEvents facet with
-// preamble as the chain-on-connect bundle (Preamble on the wire) and
+// preamble as the chain-on-connect bundle (actor.Preamble on the wire) and
 // returns it admitted. hints are the parent's current endpoints.
 // Transport-free: cmd/child binds it to irohtransport's DialConn +
 // Open; tests hand over one end of a net.Pipe.
@@ -84,69 +84,6 @@ type TaskOptions struct {
 	// KillAfter bounds pi's shutdown after its stdin is closed; 0 ⇒
 	// pirpc's default (10 s).
 	KillAfter time.Duration
-}
-
-// Preamble is the chain-on-connect bundle the child sends on the
-// agent-events facet: the chain to (parent, FacetAgentEvents) and the
-// child's held speak-as certs (empty today — a child's key is its
-// own, there is no principal it is hot for; sent regardless so the
-// receiver's VerifyChain call is the general one).
-type Preamble struct {
-	Chain   []json.RawMessage `json:"chain"`
-	SpeakAs []json.RawMessage `json:"speak_as"`
-}
-
-// EncodePreamble builds the wire bundle from decoded certs.
-func EncodePreamble(chain, speakAs []cert.Cert) ([]byte, error) {
-	enc := func(cs []cert.Cert) ([]json.RawMessage, error) {
-		out := make([]json.RawMessage, 0, len(cs))
-		for _, c := range cs {
-			raw, err := cert.Encode(c)
-			if err != nil {
-				return nil, err
-			}
-			out = append(out, raw)
-		}
-		return out, nil
-	}
-	c, err := enc(chain)
-	if err != nil {
-		return nil, err
-	}
-	s, err := enc(speakAs)
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(Preamble{Chain: c, SpeakAs: s})
-}
-
-// DecodePreamble parses the wire bundle strictly (each cert through
-// cert.DecodeCert). The receiver feeds the result to cert.VerifyChain.
-func DecodePreamble(raw []byte) (chain, speakAs []cert.Cert, err error) {
-	var p Preamble
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&p); err != nil {
-		return nil, nil, fmt.Errorf("preamble: %w", err)
-	}
-	dec1 := func(rs []json.RawMessage) ([]cert.Cert, error) {
-		out := make([]cert.Cert, 0, len(rs))
-		for _, r := range rs {
-			c, err := cert.DecodeCert(r)
-			if err != nil {
-				return nil, fmt.Errorf("preamble: %w", err)
-			}
-			out = append(out, c)
-		}
-		return out, nil
-	}
-	if chain, err = dec1(p.Chain); err != nil {
-		return nil, nil, err
-	}
-	if speakAs, err = dec1(p.SpeakAs); err != nil {
-		return nil, nil, err
-	}
-	return chain, speakAs, nil
 }
 
 // Settled is the last line on a task's event stream: the run's outcome.
@@ -358,7 +295,7 @@ func (ag *agent) reserve() (context.Context, *run, []byte, []string, error) {
 		return nil, nil, nil, nil, fmt.Errorf("child: #task: no chain to (%s, %s): the kit's outfit did not grant it", ag.parent, FacetAgentEvents)
 	}
 	_, speakAs := ag.a.Authority()
-	pre, err := EncodePreamble(ag.chain, speakAs)
+	pre, err := actor.EncodePreamble(ag.chain, speakAs)
 	if err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("child: #task: preamble: %w", err)
 	}

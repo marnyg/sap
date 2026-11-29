@@ -203,7 +203,7 @@ func newParentFacet(r *rig) *parentFacet {
 // dial is the child's Dialer: verify the preamble as the parent
 // would, then one pipe end to the server, the other to the child.
 func (p *parentFacet) dial(ctx context.Context, parent cert.ActorID, hints []string, preamble []byte) (io.ReadWriteCloser, error) {
-	chain, speakAs, err := child.DecodePreamble(preamble)
+	chain, speakAs, err := actor.DecodePreamble(preamble)
 	if err == nil {
 		consents, held := p.r.parent.Authority()
 		rcv := cert.Receiver{ID: p.r.parent.ID(), Consents: consents, SpeakAs: held}
