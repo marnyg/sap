@@ -5,47 +5,33 @@
 
 ## Last session
 
-2026-11-29 — the agent product split, designed and built (ADR-0013).
+2026-11-29 (evening) — ADR-0013 step 5: the agent split is deployed.
 
-- Morning: gates green on the extracted tree; `sap-7vu` fixed
-  (`46c20ea`: `#task` dials agent-events before the ack; atomic
-  `SetRun`); grill-design on the split → ADR-0013 Proposed, invariant
-  14 (the protocol is its written definition), goal *An open protocol*.
-- Afternoon: a herdr swarm (pi, opus-5.5, one fresh worker per bead)
-  landed ADR-0013 steps 1–4 plus two debt chores, each re-verified on
-  main before merge (reports in `/tmp/swarm/*.md`):
-  - `sap-5m0` (`41acccb`): chain-on-connect bundle + `AdmitStream` with
-    pins in `protocol/actor`; `parent.Admit`/`cmd/spawn` call it.
-  - `sap-b8f` (`c6dcee6`): split test asserts the split's own record.
-  - `sap-7kr` (`c7cc272`): `child.Options.OnGrants`; the agent is a
-    caller-wired add-on (`NewAgent`).
-  - `sap-70q` (`f5eb311`): rejected agent-events requests close the
-    connection, so the 403 reaches the child.
-  - `sap-nm5` (`04b885c`): module `github.com/marnyg/sap/agent`; public
-    `actors/boot`; generic `cmd/child` + `cmd/spawn`; images
-    `sap-actors` / `agent-child` / `agent-parent`; pre-push dependency
-    rule; AGENTS.md release cadence.
-  - `sap-nf7` (`b27992a`): `agent/docs` scope (invariant 1, product
-    model moved in from talos-config and the protocol model).
+- sap `3084e60`, tagged `agent/v0.1.1`: `agent-child` is child-only
+  (no tmux / batch mode, derivations `agent-child-*`, the
+  `sandbox-agent-image` alias dropped); Transition + Attempt moved into
+  `agent/docs` (`sap-paa`).
+- Images pushed at `3084e60`: `agent-child@sha256:bf09f217…`,
+  `agent-parent@sha256:cbe41372…`, `sap-actors@sha256:24004a8b…` (the
+  two agent packages were private on first push — made public by hand).
+- talos-config `00f56e3` + `d5556e5` (`talos-config-oke7`): consumes
+  v0.1.1 / agent v0.1.1; the parent runs `agent-parent`; talos's own
+  `agent-run` image layers the batch/tmux modes on `agent-child`.
+  Confirmation met: session `0843f6e8` settled with PR #13 on
+  `agents/scratch` from the `agent-child` digest.
 
 ## Loose threads
 
-- **Released 2026-11-29** at `65deed4`: protocol/iroh-go/iroh-transport/
-  actors `v0.1.1`, `agent/v0.1.0`; ADR-0013 Accepted; the six swarm
-  beads closed; build calls recorded as decision `sap-8mk`.
-- Broken windows fixed after the swarm (`3a1bbb5`): store failures are
-  500s not 403s on agent-events, fixed refuse reasons in
-  agent/cmd/parent, `ORDER BY created, rowid`, root docs README.
-- talos side: `talos-config-oke7` (image refs — the parent left
-  `sap-actors`; batch/tmux modes; `agent-spawn` rename; docs pointer).
-  Until then see notes.md's interim entry.
+- Earlier the same day: ADR-0013 steps 1–4 (swarm), release at
+  `65deed4` (v0.1.1 / `agent/v0.1.0`), broken windows `3a1bbb5`,
+  decision `sap-8mk`.
 - Filed debt: `sap-c48` (cmd/spawn loop copied), `sap-6vd`
-  (TestTaskRunsThroughFlow flake), `sap-uuc` (pin-less test dialer),
-  `sap-paa` (Transition/Attempt into agent/docs).
+  (TestTaskRunsThroughFlow flake), `sap-uuc` (pin-less test dialer).
+- A new ghcr package is private by default and the API cannot flip it
+  — any new image name needs the UI step before a consumer deploys it.
 - Wire spec + vectors (`sap-m80`); invariant 14 stated, not met.
 
 ## Suggested next steps
 
-- `talos-config-oke7` (consume sap v0.1.1 / agent v0.1.0).
-- `sap-i14` is unblocked (the parent as issue processor) — in
-  `agent/docs` scope now.
+- `sap-i14` (the parent as issue processor) — `agent/docs` scope.
+- `sap-m80` for the protocol scope.

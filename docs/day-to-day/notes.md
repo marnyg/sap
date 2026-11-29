@@ -12,14 +12,6 @@
   agent's. A cached FOD hides it — the build fails with `undefined: …`,
   not a hash mismatch. Recipe: `nix build .#<attr>.goModules --no-link
   --rebuild`, paste the `got:` hash. `pre-push` checks it.
-- 2026-11-29 — **Interim between ADR-0013 steps 3 and 5**: `agent-child`
-  still carries the talos batch/tmux entrypoint modes, and
-  `sandbox-agent-image` is an alias of `agent-child-image`; images are
-  renamed (`ghcr.io/marnyg/agent-child`, `agent-parent`; the parent
-  left `sap-actors`) but talos-config still pins the old names until
-  `talos-config-oke7`. Don't deploy a new `sap-actors` digest as the
-  parent.
-
 - 2026-10-15 — **`authorize.qnt` depth-2 verify is ~305–342 s** since
   the pin draw (was ~173–233 s); CI's nightly `check.sh verify` has no
   hard timeout but a local run needs patience. A second verify line

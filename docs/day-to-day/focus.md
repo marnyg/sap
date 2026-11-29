@@ -2,10 +2,10 @@
 
 <!-- Forward-looking for the protocol scope. ~20 lines. -->
 
-**Now:** **the split is released** (sap v0.1.1, `agent/v0.1.0`,
-ADR-0013 Accepted); step 5 is talos-config's (`talos-config-oke7`).
-After that the product work (`sap-i14`) continues in `agent/` under
-`agent/docs`, and the protocol scope turns to its written definition
+**Now:** **the split is done** — released (sap v0.1.1, `agent/v0.1.1`)
+and deployed in talos-config (`oke7`, ADR-0013 step 5 confirmed
+2026-11-29). The product work (`sap-i14`) continues in `agent/` under
+`agent/docs`; the protocol scope turns to its written definition
 (`sap-m80`).
 
 **Toward goal:** `desired-state/goals.md` — *An open protocol*
