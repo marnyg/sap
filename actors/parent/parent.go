@@ -468,7 +468,7 @@ func (p *Parent) Handler() http.Handler {
 		}
 		n, err := p.store.ChildLines(sess.ID)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			reject(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -482,7 +482,7 @@ func (p *Parent) Handler() http.Handler {
 		from, _ := strconv.Atoi(req.URL.Query().Get("from"))
 		have, err := p.store.ChildLines(sess.ID)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			reject(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 		skip := have - from // lines the body repeats
@@ -521,7 +521,7 @@ func (p *Parent) Handler() http.Handler {
 		n, err := p.store.PutFile(sess.ID, req.Body)
 		if err != nil {
 			p.log.Warn("parent: session file", "session", sess.ID, "err", err)
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			reject(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 		p.log.Info("parent: session file stored", "session", sess.ID, "child", peer, "bytes", n)
@@ -540,7 +540,7 @@ func (p *Parent) sessionFor(w http.ResponseWriter, req *http.Request) (Session, 
 	run := req.PathValue("task")
 	peer, ok := facethttp.PeerFrom(req.Context())
 	if !ok || !ValidID(run) {
-		http.Error(w, "not a child", http.StatusForbidden)
+		reject(w, "not a child", http.StatusForbidden)
 		return Session{}, "", false
 	}
 	sess, err := p.store.ByRun(run)
@@ -552,10 +552,27 @@ func (p *Parent) sessionFor(w http.ResponseWriter, req *http.Request) (Session, 
 		}
 	}
 	if err != nil || sess.Child != peer {
-		http.Error(w, "not this session's child", http.StatusForbidden)
+		reject(w, "not this session's child", http.StatusForbidden)
 		return Session{}, "", false
 	}
 	return sess, peer, true
+}
+
+// reject answers an agent-events request with an error and closes the
+// connection after it. The child's POST /events is a chunked body that
+// stays open for the whole run; replying to it without having read it
+// makes net/http's server first discard up to 256 KB of that body
+// (chunkWriter.writeHeader → body.Close → io.CopyN) before it writes a
+// single byte of the reply, so the 403 never left and both ends sat
+// until the child's uploader gave up. "Connection: close" sets
+// closeAfterReply, which skips that pre-header discard: the reply is
+// flushed at once. finishRequest still drains the body afterwards, but
+// only once the reply is on the wire — the child, on the non-2xx, drops
+// its pipe and the connection, which ends that read. Nothing is lost by
+// not reusing the connection: the child's transport re-dials.
+func reject(w http.ResponseWriter, msg string, code int) {
+	w.Header().Set("Connection", "close")
+	http.Error(w, msg, code)
 }
 
 // ingest appends one stream line; the child_settled line also settles
