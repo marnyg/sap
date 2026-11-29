@@ -90,6 +90,11 @@ this scope.
   `cmd/spawn` keeps the protocol instrument; product docs gather in
   `agent/docs/`. _Proposed and Accepted 2026-11-29 (spike sap-y7y);
   steps 1–4 built the same day (`04b885c`)._
+- [0014](0014-the-written-spec-is-stricter-than-the-reference.md) —
+  `docs/spec/` states the strict, fail-closed design; where the
+  reference is laxer the gap is a numbered deviation (D1…) until
+  fixed; conformance vectors are golden evidence generated through the
+  exported API, never the definition. _Proposed 2026-11-29._
 
 The protocol's **founding** decisions are root ADRs, referenced here,
 not copied:

@@ -121,8 +121,10 @@
     definition. Anything a peer must emit or accept is protocol and
     gets specified; an application's own formats (a product's facets,
     its stream payloads) are its spec, never the protocol's.
-    _(Confirmed 2026-11-29, grill-design on `sap-y7y`; the gap today —
-    no normative wire spec, no vectors — is `sap-m80`.)_
+    _(Confirmed 2026-11-29, grill-design on `sap-y7y`. Drafted the same
+    day: [`../spec/`](../spec/README.md) 00–05 with conformance vectors;
+    where the reference falls short of the text is deviations D1–D11,
+    `sap-9us`, `sap-l6h`, `sap-4vr`.)_
 
 ## Structural trade-offs (consequences of 1–9, stated so they are not "fixed")
 

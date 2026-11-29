@@ -306,9 +306,10 @@ protocol scope must never contradict these entries.
   `actor.Preamble`/`EncodePreamble`/`DecodePreamble` and the rule
   `(*actor.Actor).AdmitStream(peer, facet, preamble)`; callers map
   `actor.ErrPreamble`/`ErrNotAuthorized` to refuse reasons. The two
-  earlier copies had dropped the pins. Wire spec pending, `sap-m80`.)_
-  Identity past the facet is the key alone. The talos layer's
-  `Authorize` (member cert, groups, blocklist — "bundle on connect",
+  earlier copies had dropped the pins. Wire spec:
+  [`../spec/05-transport.md`](../spec/05-transport.md) § Stream facets.)_
+  Identity past the facet is the key alone. The **membership profile**
+  (`Authorize`: member cert, groups, blocklist — "bundle on connect",
   root ADR-0017) is a deployment's policy on top of this rule, not the
   rule: a protocol child has no member cert and needs none. The chain
   the caller presents is one the receiver issued it — carried in the
@@ -445,6 +446,16 @@ protocol scope must never contradict these entries.
   glossary: Authorize; pinned 2026-09-03, spike `359.2`; ADR-0017/18/19;
   target rule widened 2026-09-18, ADR-0003. Model:
   `verification/quint/authorize.qnt`.)_
+- **Membership profile** _(named 2026-11-29; aliases "the talos layer",
+  "bundle on connect")_ — Authorize's layer above `VerifyChain`: a
+  `member` cert binding the peer key to a name and groups, `group:`
+  audiences resolved by the same consented sovereign (the same-w
+  rule), a blocklist. One consumer's connection-level policy (the talos
+  hub's), not the core: the core gives `member`, `cav.name`,
+  `cav.groups` and `group:` no meaning beyond attenuation and rejects a
+  group verdict. Specified informatively in
+  [`../spec/02-verification.md`](../spec/02-verification.md) Annex A;
+  whether `cert.Authorize`/`Bundle` stay in `protocol/` is `sap-6h5`.
 - **Projection** — any centralized "who has access" or "what is
   reachable" view. Built from the issuance log or from receivers'
   observations; strictly a reflection, never a data source. A valid
@@ -856,3 +867,13 @@ whose deployment-free form differs from the talos wording. Source:
   handler authors never lock. A full mailbox **drops** (invariant 12:
   at-most-once, sender retries). Depth is an unchosen number
   (`DefaultMailbox = 64` placeholder). _(Built 2026-09-12, `0bc.2.5`.)_
+- **Conformance vector** _(2026-11-29, invariant 14)_ — a golden case
+  in `protocol/testdata/vectors/*.json`: fixed keys and times in,
+  exact bytes and verdicts out (wire and canonical forms, signatures,
+  chain verdicts, marks, rotations, envelope outcomes), generated
+  through the reference's exported API by `protocol/conformance` and
+  checked on every test run. Evidence for the written definition in
+  [`../spec/`](../spec/README.md), never the definition: where a vector
+  and the text disagree, the text wins. Where the reference is laxer
+  than the text, the gap is a numbered **deviation** (D1…) in the spec
+  index until fixed.
