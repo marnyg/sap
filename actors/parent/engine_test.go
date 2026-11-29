@@ -310,6 +310,11 @@ func TestTaskRetryBackoff(t *testing.T) {
 // TestTaskSplitsIntoChildren: the splitter carves two children (at
 // the leaf state) and a follow-up (at initial); the parent waits in
 // its children state and moves on by itself once both children end.
+//
+// A child's Why is not asserted on the row: by the time the parent is
+// delegated a child may already have run, and the fake worker's move
+// rewrites Why. The child's worker prompt is the split's record of
+// the frame the child was filed with, so Why is checked there.
 func TestTaskSplitsIntoChildren(t *testing.T) {
 	r := setup(t, false)
 	r.listen(t)
@@ -323,8 +328,13 @@ func TestTaskSplitsIntoChildren(t *testing.T) {
 	}
 	waitFor(t, "delegated", func() bool { return r.taskState(tk.ID) == "delegated" })
 	kids, _ := r.store.ChildTasks(tk.ID)
-	if len(kids) != 2 || kids[0].Title != "part a" || kids[0].Goal != "g2" || kids[0].Why != "spans repos" || kids[0].Parent != tk.ID {
+	if len(kids) != 2 || kids[0].Title+","+kids[1].Title != "part a,part b" {
 		t.Fatalf("children %+v", kids)
+	}
+	for _, k := range kids {
+		if k.Goal != "g2" || k.Parent != tk.ID || k.Project != "p1" || k.Flow != "test" || k.Origin != "" {
+			t.Fatalf("child %+v", k)
+		}
 	}
 	all, _ := r.store.Tasks(parent.Viewer{Wallet: owner}, "p1", 0)
 	var followup parent.Task
@@ -351,10 +361,25 @@ func TestTaskSplitsIntoChildren(t *testing.T) {
 		t.Fatalf("join entry %+v", last)
 	}
 
-	// The child's prompt carried its parent's frame.
-	ks, _ := r.store.SessionsOfTask(kids[0].ID)
-	if len(ks) == 0 || !strings.Contains(ks[0].Prompt, "Part of: big thing — spans repos") || !strings.Contains(ks[0].Prompt, "Title: part a") {
-		t.Fatalf("child prompt:\n%s", ks[0].Prompt)
+	// Each child's first (worker, leaf-state) prompt carried the why
+	// it inherited at the split and its parent's frame.
+	for _, k := range kids {
+		ks, _ := r.store.SessionsOfTask(k.ID)
+		var work *parent.Session
+		for i := range ks {
+			if strings.Contains(ks[i].Prompt, "You are the worker.") {
+				work = &ks[i]
+				break
+			}
+		}
+		if work == nil {
+			t.Fatalf("child %s has no worker session among %d", k.Title, len(ks))
+		}
+		for _, want := range []string{"Because: spans repos\n", "Title: " + k.Title + "\n", "Part of: big thing — spans repos"} {
+			if !strings.Contains(work.Prompt, want) {
+				t.Fatalf("child %s prompt lacks %q:\n%s", k.Title, want, work.Prompt)
+			}
+		}
 	}
 }
 
