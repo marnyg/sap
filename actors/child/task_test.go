@@ -148,16 +148,17 @@ func fakePi(t *testing.T, hang bool) {
 // the chain-on-connect preamble verified the way cmd/spawn does it
 // (cert.VerifyChain against the parent's authority).
 type parentFacet struct {
-	r      *rig
-	ln     *facethttp.Listener
-	srv    *http.Server
-	mu     sync.Mutex
-	events map[string][]json.RawMessage // task id → lines
-	closed map[string]bool              // task id → POST body ended
-	sess   map[string][]byte
-	dials  int
-	verify []error
-	peer   cert.ActorID
+	r           *rig
+	ln          *facethttp.Listener
+	srv         *http.Server
+	mu          sync.Mutex
+	events      map[string][]json.RawMessage // task id → lines
+	closed      map[string]bool              // task id → POST body ended
+	sess        map[string][]byte
+	dials       int
+	verify      []error
+	peer        cert.ActorID
+	unreachable bool // dial fails as if the parent could not be reached
 }
 
 func newParentFacet(r *rig) *parentFacet {
@@ -214,12 +215,18 @@ func (p *parentFacet) dial(ctx context.Context, parent cert.ActorID, hints []str
 	if parent != p.r.parent.ID() || len(hints) == 0 {
 		p.verify = append(p.verify, fmt.Errorf("dial(%s, %v)", parent, hints))
 	}
+	unreachable := p.unreachable
 	p.mu.Unlock()
+	if unreachable {
+		return nil, errors.New("no route to parent")
+	}
 	if err != nil {
 		return nil, err
 	}
 	c1, c2 := net.Pipe()
-	go p.ln.Push(ctx, c2, cert.Identity{Key: p.peer}, p.peer)
+	// ctx bounds the dial only, as irohtransport's DialConn/Open: the
+	// stream outlives it (#task dials under a short timeout).
+	go p.ln.Push(context.WithoutCancel(ctx), c2, cert.Identity{Key: p.peer}, p.peer)
 	return c1, nil
 }
 
@@ -395,6 +402,34 @@ func TestTaskWithoutOutfitRefused(t *testing.T) {
 	if p.dials != 0 {
 		t.Fatal("dialled without a chain")
 	}
+}
+
+// TestTaskParentUnreachableRefused (sap-7vu): a child that cannot
+// dial the parent's agent-events facet refuses the #task with the
+// reason instead of acking a run no line would ever reach; the slot
+// is free again, so the next #task (parent reachable) runs.
+func TestTaskParentUnreachableRefused(t *testing.T) {
+	r, p := agentRig(t, false)
+	b := r.spawn(t, spawn.Spec{Image: image, Outfit: agentOutfit(r)})
+	p.peer = b.ID
+	r.pingUntilUp(t, b.ID)
+
+	p.mu.Lock()
+	p.unreachable = true
+	p.mu.Unlock()
+	_, err := r.task(t, b.ID, "say hi")
+	if err == nil || !strings.Contains(err.Error(), "cannot reach") || !strings.Contains(err.Error(), "no route to parent") {
+		t.Fatalf("#task with the parent unreachable: %v", err)
+	}
+
+	p.mu.Lock()
+	p.unreachable = false
+	p.mu.Unlock()
+	id, err := r.task(t, b.ID, "again")
+	if err != nil {
+		t.Fatalf("#task after a failed dial: %v (slot not released?)", err)
+	}
+	waitFor(t, "child_settled", func() bool { _, ok := p.settled(id); return ok })
 }
 
 // TestTaskRepoResultIsBranchAndPR (e6pu.3): #task with a repo clones

@@ -303,7 +303,18 @@ func (r *run) client() *pirpc.Client {
 	return r.pi
 }
 
-// task serves FacetTask: validate, take the one slot, reply started.
+// dialWait bounds #task's dial of the parent's agent-events facet. The
+// parent's #task Send waits 30 s; a var for tests.
+var dialWait = 10 * time.Second
+
+// task serves FacetTask: validate, take the one slot, dial the parent's
+// agent-events facet, reply started. The dial is made BEFORE the ack
+// (sap-7vu): a parent the child cannot stream to hears it as #task's
+// error and fails the session with the reason, instead of holding a
+// started session no line will ever reach. It stalls the mailbox loop
+// for dialWait at most — at a moment with no run, so no #steer or
+// #abort can be waiting behind it, and #renew is the child's outbound
+// beat, not an inbound handler.
 // A #task that arrives before Run has set the agent up waits for it
 // (waitReady) rather than being refused.
 func (ag *agent) task(ctx context.Context, inv *actor.Invocation) ([]byte, error) {
@@ -320,29 +331,57 @@ func (ag *agent) task(ctx context.Context, inv *actor.Invocation) ([]byte, error
 	if !ag.waitReady(ctx) {
 		return nil, errors.New("child: #task: not set up yet (birth still in progress); retry")
 	}
+	rctx, r, pre, hints, err := ag.reserve()
+	if err != nil {
+		return nil, err
+	}
+	dctx, dcancel := context.WithTimeout(rctx, dialWait)
+	first, err := ag.o.Dial(dctx, ag.parent, hints, pre)
+	dcancel()
+	if err != nil {
+		ag.release(r)
+		return nil, fmt.Errorf("child: #task: cannot reach the parent's %s facet: %w", FacetAgentEvents, err)
+	}
+	go ag.execute(rctx, r, req, pre, hints, first)
+	return json.Marshal(map[string]string{"status": "started", "session": r.id})
+}
+
+// reserve takes the one task slot for a new run and returns what its
+// dial needs: the run's context, the preamble, the parent's endpoints.
+func (ag *agent) reserve() (context.Context, *run, []byte, []string, error) {
 	ag.mu.Lock()
 	defer ag.mu.Unlock()
 	if ag.cur != nil {
-		return nil, fmt.Errorf("child: #task: task %s is running (one task per child)", ag.cur.id)
+		return nil, nil, nil, nil, fmt.Errorf("child: #task: task %s is running (one task per child)", ag.cur.id)
 	}
 	if len(ag.chain) == 0 {
-		return nil, fmt.Errorf("child: #task: no chain to (%s, %s): the kit's outfit did not grant it", ag.parent, FacetAgentEvents)
+		return nil, nil, nil, nil, fmt.Errorf("child: #task: no chain to (%s, %s): the kit's outfit did not grant it", ag.parent, FacetAgentEvents)
 	}
 	_, speakAs := ag.a.Authority()
 	pre, err := EncodePreamble(ag.chain, speakAs)
 	if err != nil {
-		return nil, fmt.Errorf("child: #task: preamble: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("child: #task: preamble: %w", err)
 	}
 	var b [12]byte
 	if _, err := rand.Read(b[:]); err != nil {
-		return nil, err
+		return nil, nil, nil, nil, err
 	}
 	rctx, cancel := context.WithCancel(ag.base)
 	r := &run{id: hex.EncodeToString(b[:]), cancel: cancel, done: make(chan struct{})}
 	ag.cur = r
-	hints := ag.hints
-	go ag.execute(rctx, r, req, pre, hints)
-	return json.Marshal(map[string]string{"status": "started", "session": r.id})
+	return rctx, r, pre, append([]string(nil), ag.hints...), nil
+}
+
+// release frees the slot a run reserved but never started (its dial
+// failed), so a shutdown waiting on it does not wait for settleGrace.
+func (ag *agent) release(r *run) {
+	ag.mu.Lock()
+	if ag.cur == r {
+		ag.cur = nil
+	}
+	ag.mu.Unlock()
+	r.cancel()
+	close(r.done)
 }
 
 // steer serves FacetSteer: pi's steer, inline (its response is
@@ -407,11 +446,12 @@ func (ag *agent) live(facet string) (*pirpc.Client, error) {
 	return pi, nil
 }
 
-// execute is one task's life, on its own goroutine: dial the parent's
-// facet, start pi, prompt, forward every record up as the POST body,
-// wait for settle/abort/deadline, read the session, close pi, push
-// the result, write the last line, PUT the session, free the slot.
-func (ag *agent) execute(rctx context.Context, r *run, req TaskRequest, preamble []byte, hints []string) {
+// execute is one task's life, on its own goroutine: open the upload on
+// the connection #task dialled, start pi, prompt, forward every record
+// up as the POST body, wait for settle/abort/deadline, read the
+// session, close pi, push the result, write the last line, PUT the
+// session, free the slot.
+func (ag *agent) execute(rctx context.Context, r *run, req TaskRequest, preamble []byte, hints []string, first io.ReadWriteCloser) {
 	log := ag.log.With("task", r.id)
 	defer func() {
 		ag.mu.Lock()
@@ -421,11 +461,7 @@ func (ag *agent) execute(rctx context.Context, r *run, req TaskRequest, preamble
 		close(r.done)
 	}()
 
-	up, err := ag.uploader(rctx, r, preamble, hints)
-	if err != nil {
-		log.Error("child: task: dial parent", "err", err)
-		return
-	}
+	up := ag.uploader(r, first, preamble, hints)
 	defer up.close()
 
 	settled := Settled{Type: TypeSettled, Status: "failed", Session: r.id}
@@ -561,8 +597,9 @@ func (ag *agent) execute(rctx context.Context, r *run, req TaskRequest, preamble
 }
 
 // uploader is the child's end of the agent-events facet for one task:
-// one http.Transport over the Dialer (the first dial is made up front
-// so a parent that cannot be reached fails the task before pi starts),
+// one http.Transport over the Dialer (its first connection is the one
+// #task dialled before the ack, so a parent that cannot be reached
+// fails the #task itself),
 // a pump that keeps one long POST open and feeds it a line per record,
 // then one PUT with the session. The upload is RESUMABLE: a POST that
 // dies (the parent restarted, the connection dropped) is re-dialled
@@ -570,7 +607,8 @@ func (ag *agent) execute(rctx context.Context, r *run, req TaskRequest, preamble
 // {count}), with backoff, for as long as the run lives plus
 // uploadGrace — the parent's store is the record, and a run whose
 // tail never reached it is a run the parent would show "running"
-// forever (talos-config-ivof.6; the thread h5ao's dial-failure half).
+// forever (talos-config-ivof.6; sap-7vu's post-ack half — its
+// pre-ack half is #task's own dial).
 // Every line is kept in memory for the resend; a run's stream is
 // bounded by its deadline.
 type uploader struct {
@@ -589,11 +627,7 @@ type uploader struct {
 // tail (and retries the PUT) once the run is over.
 const uploadGrace = 20 * time.Second
 
-func (ag *agent) uploader(ctx context.Context, r *run, preamble []byte, hints []string) (*uploader, error) {
-	first, err := ag.o.Dial(ctx, ag.parent, hints, preamble)
-	if err != nil {
-		return nil, err
-	}
+func (ag *agent) uploader(r *run, first io.ReadWriteCloser, preamble []byte, hints []string) *uploader {
 	var fmu sync.Mutex
 	me, parent := string(ag.a.ID()), ag.parent
 	tr := &http.Transport{
@@ -621,7 +655,7 @@ func (ag *agent) uploader(ctx context.Context, r *run, preamble []byte, hints []
 	pctx, cancel := context.WithCancel(context.Background())
 	up.cancel = cancel
 	go up.pump(pctx)
-	return up, nil
+	return up
 }
 
 func (up *uploader) url(kind string) string {

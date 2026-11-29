@@ -328,17 +328,18 @@ func (s *Store) ByRun(run string) (Session, error) {
 }
 
 // SetRun records the child's run id on the session (first writer
-// wins; a later different id is an error).
+// wins; the same id again is a no-op; a later different id is an
+// error). One statement, so two writers of the same id — the #task
+// ack and the child's first events POST, which may land first —
+// both succeed.
 func (s *Store) SetRun(id, run string) error {
+	err := s.exec1(`UPDATE sessions SET run = ? WHERE id = ? AND (run = '' OR run = ?)`, run, id, run)
+	if !errors.Is(err, ErrNotFound) {
+		return err
+	}
 	x, err := s.Get(id)
 	if err != nil {
 		return err
-	}
-	switch x.Run {
-	case run:
-		return nil
-	case "":
-		return s.exec1(`UPDATE sessions SET run = ? WHERE id = ? AND run = ''`, run, id)
 	}
 	return fmt.Errorf("parent: session %s runs %s, not %s", id, x.Run, run)
 }

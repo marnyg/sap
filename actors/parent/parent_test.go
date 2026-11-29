@@ -7,6 +7,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -178,6 +179,9 @@ type rig struct {
 	pstop   context.CancelFunc
 	retries int
 	backoff time.Duration // <0 ⇒ retry at once (the rig's default)
+	// unreachable fails the child's agent-events dial, as a parent the
+	// child cannot stream to.
+	unreachable atomic.Bool
 
 	prov *actor.Actor
 	drv  *driver
@@ -390,8 +394,13 @@ func (r *rig) dial(ctx context.Context, _ cert.ActorID, _ []string, preamble []b
 	if err := r.p.Admit(peer, preamble); err != nil {
 		return nil, err
 	}
+	if r.unreachable.Load() {
+		return nil, errors.New("no route to parent")
+	}
 	c1, c2 := net.Pipe()
-	go r.ln.Push(ctx, c2, cert.Identity{Key: peer}, peer)
+	// ctx bounds the dial only, as irohtransport's DialConn/Open: the
+	// stream outlives it (#task dials under a short timeout).
+	go r.ln.Push(context.WithoutCancel(ctx), c2, cert.Identity{Key: peer}, peer)
 	return c1, nil
 }
 
@@ -478,6 +487,27 @@ func TestSubmitRunsToSettled(t *testing.T) {
 	if y.Status != parent.StatusLost || len(evs) != 1 || evs[0].Type != "child_settled" || evs[0].From != owner {
 		t.Fatalf("stuck session after abort: %+v %+v", y, evs)
 	}
+}
+
+// TestTaskUnreachableParentFails (sap-7vu): a child that cannot reach
+// the parent's agent-events facet refuses the #task, so the session
+// ends failed with the child's reason — not running until someone
+// aborts it — and the idle child's lease is killed past Grace.
+func TestTaskUnreachableParentFails(t *testing.T) {
+	r := setup(t, false)
+	r.unreachable.Store(true)
+	r.listen(t)
+	sess, err := r.p.Submit(r.pctx, owner, child.TaskRequest{Prompt: "say hi"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "failed", func() bool { return r.status(sess.ID) == parent.StatusFailed })
+	x, _ := r.store.Get(sess.ID)
+	if !strings.Contains(x.Reason, "#task") || !strings.Contains(x.Reason, "no route to parent") {
+		t.Fatalf("reason %q", x.Reason)
+	}
+	// The retire beat (the rig's is the 30 s default): idle child, Grace, #kill.
+	waitFor(t, "lease killed", func() bool { r.p.Beat(r.pctx); _, k := r.drv.seen(); return k == 1 })
 }
 
 // TestSteerAbortAndRestart: a hanging run takes a steer stamped with
