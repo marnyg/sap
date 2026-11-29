@@ -21,6 +21,14 @@ core this repo is built around (decision `talos-config-5w1`). This is a
   original design sketch (v4). Authoritative narrative; being
   gradually absorbed into `desired-state/`.
 
+## Sub-scopes
+
+- [`agent/docs/`](../agent/docs/README.md) — **the agent product**,
+  an outside application on the protocol (ADR-0013): its own goals,
+  invariants, domain model (Agent backend, Session, Workspace,
+  Uploader, Project, Goal, Flow, Persona, Task) and ADRs from 0001.
+  Nothing in this scope may depend on it.
+
 ## Relation to talos-config
 
 _(Since 2026-11-28 this is its own repo — talos-config ADR-0052. A path
