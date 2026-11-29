@@ -3,9 +3,9 @@ module github.com/marnyg/sap/agent
 go 1.26.0
 
 require (
-	github.com/marnyg/sap/actors v0.1.0
-	github.com/marnyg/sap/iroh-transport v0.1.0
-	github.com/marnyg/sap/protocol v0.1.0
+	github.com/marnyg/sap/actors v0.1.1
+	github.com/marnyg/sap/iroh-transport v0.1.1
+	github.com/marnyg/sap/protocol v0.1.1
 	modernc.org/sqlite v1.60.1
 )
 
@@ -14,7 +14,7 @@ require (
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gowebpki/jcs v1.0.1 // indirect
-	github.com/marnyg/sap/iroh-go v0.1.0 // indirect
+	github.com/marnyg/sap/iroh-go v0.1.1 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.0.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect

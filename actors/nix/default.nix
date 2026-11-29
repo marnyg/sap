@@ -38,11 +38,11 @@ let
       version = "0.1.0";
       inherit src;
       modRoot = "actors";
-      # vendorHash: see the canonical note on config-server/nix/default.nix
+      # vendorHash: realise-then---rebuild recipe in .githooks/pre-push
       # (git add first; FOD drift after touching a replaced tree; the
       # two-step --rebuild check). The pre-push hook and CI's vendor-hash
       # job cover this module too.
-      vendorHash = "sha256-Fapqn7+CUbsoVHi5MG5K8vJaJesxddhv27MCJSEYKzc=";
+      vendorHash = "sha256-CwI1khnAFH/ahwb5YrMIWowjnhZc3Lao/wVXAwPsXOE=";
       tags = [ "iroh" ];
       env.CGO_ENABLED = 1;
       env.CGO_LDFLAGS = irohGo'.cgoLdflags;

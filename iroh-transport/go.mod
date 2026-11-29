@@ -3,8 +3,8 @@ module github.com/marnyg/sap/iroh-transport
 go 1.26.0
 
 require (
-	github.com/marnyg/sap/iroh-go v0.1.0
-	github.com/marnyg/sap/protocol v0.1.0
+	github.com/marnyg/sap/iroh-go v0.1.1
+	github.com/marnyg/sap/protocol v0.1.1
 )
 
 require (

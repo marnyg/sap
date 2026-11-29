@@ -43,8 +43,8 @@ let
       # the two local replaces (../protocol, ../iroh-go) vendored from the
       # source tree. Caveats (git add first; FOD drift after touching
       # protocol/*.go or iroh-go/iroh/*.go; recompute recipe): see the
-      # canonical vendorHash note on config-server-bin in flake.nix.
-      vendorHash = "sha256-gNSSov8P1eFNCjnULAKBqF/Tcpr53Yxiq5FEKcfmA2o=";
+      # vendorHash recipe (realise, then --rebuild) in .githooks/pre-push.
+      vendorHash = "sha256-Z+GIEY6xOE83CYwxl9PQyEkM2zTbYHkX+qe3GnIlYds=";
       env.CGO_ENABLED = 1;
       env.CGO_LDFLAGS = irohGo'.cgoLdflags;
       nativeBuildInputs = [ irohGo'.iroh-relay ];
