@@ -2,26 +2,17 @@
 
 <!-- Forward-looking for the protocol scope. ~20 lines. -->
 
-**Now:** **M4 done; the lighthouse runs live (`0bc.6`, 2026-09-29).**
-The M4.6 acceptance run passed on both drivers (birth, one `#renew →
-#extend`, lapse; ADR-0008/0009 Accepted, invariant 13 held), and the
-provisioner is now found by `#lookup` at `actors/cmd/lighthouse`
-instead of a copied `location.json`: `Actor.Bootstrap` is the network
-bundle's raw endpoints (ADR-0007 § Run live), which on iroh is the
-lighthouse's id alone. Accepted on docker and on k8s; the
-`sap-lighthouse` Deployment is live and the in-cluster provisioner
-publishes to it. M1–M4 built plus discovery. **2026-10-12:** the first actor↔actor
-stream facet (`agent-events`, chain-on-connect admitted by
-`VerifyChain`) and `protocol/facethttp` landed for the agent child
-(root ADR-0037) with no protocol change. **2026-10-13:** root rotation
-(ADR-0010 Proposed, `rotation.qnt`, `cert/rotation.go`) — the wallet
-root becomes recoverable by a guardian-signed epoch chain, inv 2/10
-verbatim. **2026-10-15:** pins wired into authorization (ADR-0011,
-`d0o0`): `Receiver.Pins`, subtractive resolution hop, hub + members
-hold trivial pins, `#bundle` carries rotations; **2026-10-19** the
-durable copy in `talos/pins/` (closes `d0o0` on deploy). **Next is the
-owner's pick:** M5 money (`0bc.5`), or the parent actor (N=2 consumer,
-live since 2026-10-18 in root scope).
+**Now:** **the parent actor track** (picked over M5, 2026-11-29).
+The repo stands alone since 2026-11-28 (talos ADR-0052), all four
+modules at `v0.1.0`, gates green on the extracted tree. M1–M4 built
+plus discovery, rotation (ADR-0010), pins (ADR-0011) and relay
+admission (ADR-0012) — the relay gate runs on the protocol network
+(`actors/net`, fly `marnyg-sap-net`). Order of work in `actors/parent`:
+`sap-7vu` (a child that never reaches the parent shows only as a
+session running until lapse), then the typed transition event and the
+other `sap-a7o` edges; `sap-i14` (parent as issue processor) frames
+the rest. Protocol threads (`sap-d0z`, `sap-7t9`, `sap-d05`) wait for
+a model-first design session, not this track.
 
 **Toward goal:** `desired-state/goals.md` — *Sovereign identity with a
 survivable compromise story* (root capture is now bounded by the
@@ -30,7 +21,7 @@ primitive* (rotation is k certs of the same shape), *Spawning as funded
 enrollment*.
 
 **Out of scope:**
-- M5 money: `payment`, tranches, the provisioner market (frontdoor /
+- M5 money (`sap-6dt.1`): `payment`, tranches, the provisioner market (frontdoor /
   negotiated offers to `#spawn`).
 - TEE attestation in the birth message; provider impersonation stays
   the stated v0 hole.
