@@ -95,6 +95,56 @@ func TestDialedAddrs(t *testing.T) {
 	}
 }
 
+// TestDialedDeadlines: a stream with deadline setters gets them — a
+// write nobody reads returns a timeout instead of waiting for the
+// peer (crypto/tls's Close relies on that for its close_notify) —
+// and one without still accepts and ignores them.
+func TestDialedDeadlines(t *testing.T) {
+	client, server := net.Pipe()
+	defer server.Close()
+	c := Dialed(client, "laptop", cert.ActorID("hub-key"))
+	defer c.Close()
+
+	var ne net.Error
+	c.SetWriteDeadline(time.Now().Add(50 * time.Millisecond))
+	if _, err := c.Write([]byte("x")); !errors.As(err, &ne) || !ne.Timeout() {
+		t.Fatalf("Write past the write deadline: %v, want a timeout net.Error", err)
+	}
+	c.SetReadDeadline(time.Now().Add(50 * time.Millisecond))
+	if _, err := c.Read(make([]byte, 1)); !errors.As(err, &ne) || !ne.Timeout() {
+		t.Fatalf("Read past the read deadline: %v, want a timeout net.Error", err)
+	}
+	c.SetDeadline(time.Now().Add(-time.Second))
+	if _, err := c.Write([]byte("x")); !errors.As(err, &ne) || !ne.Timeout() {
+		t.Fatalf("Write past SetDeadline: %v, want a timeout net.Error", err)
+	}
+
+	// No setters on the stream: accepted, and the write still waits
+	// for the peer.
+	c2, s2 := net.Pipe()
+	defer s2.Close()
+	bare := Dialed(struct{ io.ReadWriteCloser }{c2}, "laptop", cert.ActorID("hub-key"))
+	defer bare.Close()
+	for _, set := range []func(time.Time) error{bare.SetDeadline, bare.SetReadDeadline, bare.SetWriteDeadline} {
+		if err := set(time.Now().Add(-time.Second)); err != nil {
+			t.Fatalf("deadline on a stream without setters: %v", err)
+		}
+	}
+	wrote := make(chan error, 1)
+	go func() { _, err := bare.Write([]byte("x")); wrote <- err }()
+	select {
+	case err := <-wrote:
+		t.Fatalf("Write on a stream without setters returned before the peer read: %v", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+	if _, err := s2.Read(make([]byte, 1)); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-wrote; err != nil {
+		t.Fatalf("Write after the peer read: %v", err)
+	}
+}
+
 // TestListenerCloseUnblocksAccept: Close makes a pending Accept return
 // net.ErrClosed, and a later Push is refused.
 func TestListenerCloseUnblocksAccept(t *testing.T) {

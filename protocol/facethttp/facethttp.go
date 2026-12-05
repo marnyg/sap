@@ -259,9 +259,13 @@ func (c *Conn) SetWriteDeadline(time.Time) error { return nil }
 
 // Dialed adapts one stream the CALLER opened on a stream facet to
 // net.Conn for an http.Transport (or a gRPC dialer): the mirror of
-// Conn on the accept side. Deadlines are accepted and ignored for
-// the same reason (see Conn). local names this side (a facet or
-// member name), peer the receiver.
+// Conn on the accept side. Deadlines go to the stream when it has
+// the setters (a net.Conn; a pipe in a test) and are accepted and
+// ignored when it has not — an iroh stream has nothing to arm (see
+// Conn). Ignored means unbounded: crypto/tls's Close writes its
+// close_notify under a 5 s write deadline, and over a stream without
+// one that write waits for the peer. local names this side (a facet
+// or member name), peer the receiver.
 func Dialed(rwc io.ReadWriteCloser, local string, peer cert.ActorID) net.Conn {
 	return &dialedConn{ReadWriteCloser: rwc, local: local, peer: peer}
 }
@@ -272,11 +276,29 @@ type dialedConn struct {
 	peer  cert.ActorID
 }
 
-func (c *dialedConn) LocalAddr() net.Addr              { return Addr(c.local) }
-func (c *dialedConn) RemoteAddr() net.Addr             { return Addr(string(c.peer)) }
-func (c *dialedConn) SetDeadline(time.Time) error      { return nil }
-func (c *dialedConn) SetReadDeadline(time.Time) error  { return nil }
-func (c *dialedConn) SetWriteDeadline(time.Time) error { return nil }
+func (c *dialedConn) LocalAddr() net.Addr  { return Addr(c.local) }
+func (c *dialedConn) RemoteAddr() net.Addr { return Addr(string(c.peer)) }
+
+func (c *dialedConn) SetDeadline(t time.Time) error {
+	if d, ok := c.ReadWriteCloser.(interface{ SetDeadline(time.Time) error }); ok {
+		return d.SetDeadline(t)
+	}
+	return nil
+}
+
+func (c *dialedConn) SetReadDeadline(t time.Time) error {
+	if d, ok := c.ReadWriteCloser.(interface{ SetReadDeadline(time.Time) error }); ok {
+		return d.SetReadDeadline(t)
+	}
+	return nil
+}
+
+func (c *dialedConn) SetWriteDeadline(t time.Time) error {
+	if d, ok := c.ReadWriteCloser.(interface{ SetWriteDeadline(time.Time) error }); ok {
+		return d.SetWriteDeadline(t)
+	}
+	return nil
+}
 
 // Addr is the net.Addr of a stream endpoint: a name, no port.
 type Addr string
